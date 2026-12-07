@@ -58,13 +58,13 @@ arm-workloadcluster
 
 ## 3. 版本矩阵（4.5.0）
 
-4.4.1 的确定值列在左列作对照。4.5.0 中 **Kubernetes / Kube-OVN / CoreDNS / etcd / OS 镜像 tag / registry 已现场确认**；OS ID 由交付包 tag 推断为 `alaudaos-45.ku`，BMP 版本、镜像 project 仍待确认，以 OS Support Matrix / 交付包为准，不要沿用旧值、不要猜。
+4.4.1 的确定值列在左列作对照。4.5.0 中 **Kubernetes / Kube-OVN / CoreDNS / etcd / OS 镜像 tag / registry 已现场确认**；OS ID 按官方文档为 `alaudaos.k.25`，BMP 版本仍待确认，以 OS Support Matrix / 交付包为准，不要沿用旧值、不要猜。
 
 | 项目 | 4.4.1（旧，仅供对照） | 4.5.0 |
 |---|---|---|
-| Kubernetes | `v1.35.6-acp.9` | `v1.36.4-acp3` ✅ |
-| Alauda OS ID | `alaudaos.k.25` | `alaudaos-45.ku`（从交付包 tag 推断，待确认） |
-| catalog key | `v1.35.6-acp.9_arm64_alaudaos.k.25` | `v1.36.4-acp3_arm64_alaudaos-45.ku` |
+| Kubernetes | `v1.35.6-acp.9` | `v1.36.4-acp.3` ✅ |
+| Alauda OS ID | `alaudaos.k.25` | `alaudaos.k.25` ✅ |
+| catalog key | `v1.35.6-acp.9_arm64_alaudaos.k.25` | `v1.36.4-acp.3_arm64_alaudaos.k.25` |
 | Kube-OVN chart | `v4.4.12` | `v1.16.18` ✅ |
 | CoreDNS | `1.14.7-v4.4.7` | `1.14.3-v4.5.3` ✅ |
 | etcd | `v3.6.13-acp.2` | `v3.6.13-acp.5` ✅ |
@@ -123,22 +123,24 @@ arm-workloadcluster
 kubectl -n cpaas-system get configmap elemental-image-catalog -o yaml
 ```
 
-用 **merge patch** 加入目标版本（保留现有条目，前导 `v` 不能丢）：
+用 **merge patch** 加入目标版本（保留现有条目，前导 `v` 不能丢）。**两条都加**：一条三段式 OS 镜像 key（值**不含 registry 地址**，provider 用集群 registry），一条 `<版本>_etcd` key 指向 etcd 镜像：
 
 ```bash
 kubectl -n cpaas-system patch configmap elemental-image-catalog \
   --type merge \
-  -p '{"data":{"v1.36.4-acp3_arm64_alaudaos-45.ku":"10.243.166.36/tkestack/kubeos-rootfs:alaudaos-45.ku.202611121351-0.aarch64"}}'
+  -p '{"data":{"v1.36.4-acp.3_arm64_alaudaos.k.25":"tkestack/kubeos-rootfs:alaudaos-45.ku.202611121351-0.aarch64","v1.36.4-acp.3_etcd":"acp/k8s/etcd:v3.6.13-acp.5"}}'
 ```
 
 精确核对：
 
 ```bash
 kubectl -n cpaas-system get configmap elemental-image-catalog \
-  -o jsonpath='{.data.v1.36.4-acp3_arm64_alaudaos-45.ku}{"\n"}'
+  -o jsonpath='{.data.v1.36.4-acp.3_arm64_alaudaos.k.25}{"\n"}'
+kubectl -n cpaas-system get configmap elemental-image-catalog \
+  -o jsonpath='{.data.v1.36.4-acp.3_etcd}{"\n"}'
 ```
 
-> 三段式 key 是 `<k8s版本>_<架构>_<os版本>`，架构用 `arm64`。若 key 缺失，`BaremetalMachine` 会进入 `Failed / Reason=ImageCatalogMiss`；事后补条目不会自动清除该状态，需删除受影响的 `Machine` 让其重建。
+> 三段式 key 是 `<k8s版本>_<架构>_<os版本>`，架构用 `arm64`；`<k8s版本>` 用带点的 `v1.36.4-acp.3`。OS 镜像条目的值**只写 `项目/镜像:tag`，不写 registry 地址**（provider 用集群 registry 拉取）。etcd 镜像按官方文档单独存为 `<版本>_etcd` 键（值 `acp/k8s/etcd:v3.6.13-acp.5`）。若 key 缺失，`BaremetalMachine` 会进入 `Failed / Reason=ImageCatalogMiss`；事后补条目不会自动清除该状态，需删除受影响的 `Machine` 让其重建。
 
 ### 5.4 网络连通性
 
@@ -200,7 +202,7 @@ kubectl -n cpaas-system get seedimage <cp-seedimage> -o jsonpath='{.status.check
 kubectl -n cpaas-system get machineinventories.elemental.cattle.io -o wide
 ```
 
-每台 Inventory 需满足：`Ready=True`、`os.baremetal.alauda.io/arch=arm64`、`os.baremetal.alauda.io/id=alaudaos-45.ku`、plan state `Applied`、`observedNetwork` 已发现、UUID/MAC 与规划对应。安装成功后弹出 ISO、改 disk-first 启动。
+每台 Inventory 需满足：`Ready=True`、`os.baremetal.alauda.io/arch=arm64`、`os.baremetal.alauda.io/id=alaudaos.k.25`、plan state `Applied`、`observedNetwork` 已发现、UUID/MAC 与规划对应。安装成功后弹出 ISO、改 disk-first 启动。
 
 ---
 
@@ -305,11 +307,11 @@ ac -n cpaas-system get machineinventorypools.infrastructure.cluster.x-k8s.io \
 
 ## 11. 现场值清单（apply 前必须全部确认）
 
-已确认的组件版本（Kubernetes `v1.36.4-acp3`、Kube-OVN `v1.16.18`、CoreDNS `1.14.3-v4.5.3`、etcd `v3.6.13-acp.5`）见第 3 节，下方不再重复列出。其余已确认：API VIP `10.243.166.55`、registry `10.243.166.36:80`（HTTP）、镜像名 `kubeos-iso`/`kubeos-rootfs`、镜像 tag `alaudaos-45.ku.202611121351-0.aarch64`、OS ID 推断 `alaudaos-45.ku`。
+已确认的组件版本（Kubernetes `v1.36.4-acp.3`、Kube-OVN `v1.16.18`、CoreDNS `1.14.3-v4.5.3`、etcd `v3.6.13-acp.5`）见第 3 节，下方不再重复列出。其余已确认：API VIP `10.243.166.55`、registry `10.243.166.36:80`（HTTP）、镜像名 `kubeos-iso`/`kubeos-rootfs`、镜像 tag `alaudaos-45.ku.202611121351-0.aarch64`、OS ID `alaudaos.k.25`。
 
 ```text
 <PROJECT>                    镜像 project（默认沿用 tkestack，待 4.5.0 文档确认）
-<OS_ID>                      Alauda OS ID（推断 alaudaos-45.ku，待 OS Support Matrix 确认）
+<OS_ID>                      Alauda OS ID（alaudaos.k.25，官方文档）
 <SSH_AUTHORIZED_KEY>         写入节点的 SSH 公钥（4.5.0 由 ac 渲染 KubeadmConfigTemplate，接入方式见 8.1）
 <CP_INVENTORY_1/2/3>         三台 CP 注册后的真实 Inventory 名
 <WORKER_INVENTORY_1/2/3>     三台 Worker 注册后的真实 Inventory 名
@@ -345,8 +347,8 @@ grep -RInE '<[A-Z0-9_]+>' README.md install-config.yaml pre-stage
 | SeedImage 无下载地址 | 检查 ARM ISO 导入、默认 StorageClass/PVC、Bare Metal Provider；`cleanupAfterMinutes` 后 URL 可能被清理 |
 | Inventory 未 Ready | 是否仍从 Live ISO 启动、网络可达、时间同步、TPM、SMBIOS/DMI |
 | 反复启动 ISO | 弹出虚拟介质并把 BMC 启动顺序改为 disk-first |
-| `ImageCatalogMiss` | 确认三段式 key `v1.36.4-acp3_arm64_alaudaos-45.ku` 指向 `kubeos-rootfs` 而非 ISO |
-| `OSFamilyUnknown` | 检查 Inventory 的 `os.baremetal.alauda.io/id` 是否为 `alaudaos-45.ku` |
+| `ImageCatalogMiss` | 确认三段式 key `v1.36.4-acp.3_arm64_alaudaos.k.25` 指向 `kubeos-rootfs` 而非 ISO，且 `v1.36.4-acp.3_etcd` 已加 |
+| `OSFamilyUnknown` | 检查 Inventory 的 `os.baremetal.alauda.io/id` 是否为 `alaudaos.k.25` |
 | rootfs 拉取失败 | 核对 `system-uri`、Live ISO registry 配置、交付包导入方式 |
 | Pool 不可用 | 检查 Inventory 名、owner、Ready、OS/arch 标签、`observedNetwork`、storage 是否 Prepare 完成 |
 | API 不通 | 检查 `10.243.166.55:6443` 是否 TCP 透传到三台 CP，Worker 不进 API LB |

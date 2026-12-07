@@ -4,7 +4,7 @@
 #   - 镜像名沿用 kubeos-iso / kubeos-rootfs（非 baremetal-base-image），
 #     仅 tag 换成 4.5.0 交付 tag（alaudaos-45.ku.202611121351-0.aarch64）。
 #   - registry 已确认 10.243.166.36:80（HTTP，80 默认端口）。
-#   - OS ID 从交付 tag 推断为 alaudaos-45.ku，待 OS Support Matrix 确认；project 默认 tkestack 待确认。
+#   - OS ID 为 alaudaos.k.25（官方文档）；project 默认 tkestack。
 #   - 4.5.0 引入 storage controller + spec.storage.volumes 管理磁盘，
 #     install.device / 软链接流程是否仍生效以 4.5.0 storage 章节为准（保留字段但待确认）。
 #
@@ -27,7 +27,7 @@ spec:
     kubernetes.io/arch: arm64
     pool.baremetal.alauda.io/eligible: "true"
     elemental.cattle.io/serial-number: "${System Information/Serial Number}"
-    os.baremetal.alauda.io/id: "alaudaos-45.ku"      # 从交付 tag 推断，待 OS Support Matrix 确认
+    os.baremetal.alauda.io/id: "alaudaos.k.25"      # KU OS ID（官方文档）
     os.baremetal.alauda.io/arch: "${Runtime/Architecture}"
   machineInventoryAnnotations:
     elemental.cattle.io/machine-uuid: "${System Information/UUID}"

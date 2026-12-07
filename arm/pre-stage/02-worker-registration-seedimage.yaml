@@ -19,7 +19,7 @@ spec:
     kubernetes.io/arch: arm64
     pool.baremetal.alauda.io/eligible: "true"
     elemental.cattle.io/serial-number: "${System Information/Serial Number}"
-    os.baremetal.alauda.io/id: "alaudaos-45.ku"
+    os.baremetal.alauda.io/id: "alaudaos.k.25"      # KU OS ID（官方文档）
     os.baremetal.alauda.io/arch: "${Runtime/Architecture}"
   machineInventoryAnnotations:
     elemental.cattle.io/machine-uuid: "${System Information/UUID}"
