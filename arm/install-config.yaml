@@ -10,9 +10,11 @@
 #     - 节点组只接受 replicas + baremetal.machineInventoryPool，其余字段（cpuCore/memoryGiB/
 #       network/disks/hosts、provider.baremetal、credentialRef）会报字段名错误；
 #     - 主机规格/网络/磁盘由主机本身决定，不在本文件指定；
-#     - 无需指定 Kubernetes 版本，ac 自动安装平台支持的最新版。
+#     - 不写 Kubernetes 版本：新集群使用 global 集群的版本（4.5.0 为 v1.36.4-acp.3）。
 #   强烈建议先执行 `ac adm alpha cluster manifests --dir . --provider baremetal`
 #   渲染一遍，核对生成的 CAPI 资源后再正式 create。
+#   ac 会在本目录写 manifests/ 和 logs/ac.log：manifests/ 不要手改，也不要删
+#   （生成的加密密钥只存在 manifests/ 里，除非设置了 cluster.encryptionProviderConfig）。
 #
 # 本文件不含 <...> 占位符时才能用于 create。
 
@@ -20,7 +22,8 @@ cluster:
   clusterName: arm-workloadcluster    # 业务集群名，不能叫 global
   sshKeys:
     - "<SSH_AUTHORIZED_KEY>"          # 写入节点的 SSH 公钥（私钥不入库）
-  ntpServers: []                      # 可选，按需填 NTP 服务器地址
+  ntpServers:                         # 现场 NTP（UDP 123 需放通）；生产集群不要依赖公网 NTP
+    - "<NTP_SERVER>"
   network:
     podCIDR: "100.150.0.0/16"         # 按现场规划，示例沿用旧项目
     serviceCIDR: "100.151.0.0/16"     # 按现场规划，示例沿用旧项目
@@ -35,12 +38,12 @@ cluster:
 controlPlane:
   replicas: 3
   baremetal:
-    # 必填，对应 pre-stage/03-cp-pool.yaml 的池名
+    # 必填，对应 pre-stage/02-cp-pool.yaml 的池名
     machineInventoryPool: arm-workloadcluster-control-plane-pool
 
 computes:
   - name: worker
     replicas: 3
     baremetal:
-      # 必填，对应 pre-stage/04-worker-pool.yaml 的池名
+      # 必填，对应 pre-stage/03-worker-pool.yaml 的池名
       machineInventoryPool: arm-workloadcluster-worker-pool

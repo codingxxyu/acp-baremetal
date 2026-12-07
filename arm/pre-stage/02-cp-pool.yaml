@@ -1,0 +1,26 @@
+# Control Plane MachineInventoryPool（ACP 4.5.0）
+#
+# apply 前三台 CP 主机都必须是「可用主机」（见 README 第 6 步「确认可用主机」）：
+#   READY=True、PHASE=Installed、PLAN 不是 <none>、不在任何其他池里（POOL=<none>）。
+# machineInventories[].name 填 MachineInventory 的准确名字（alaudaos-ku-arm64-<system-uuid>）。
+#
+# 字段说明（MachineInventoryPool CRD，ACP 4.5）：
+#   - clusterName：这个池服务的业务集群名，与 install-config.yaml 的 cluster.clusterName 一致。
+#   - hostname：可选，每次重装后主机使用的节点名；不填则用 Inventory 名。
+#   - networkDevice：可选，按主机覆盖集群级网卡设置（单个网卡名，不支持通配）。
+#     网卡名在所有主机上一致时不用填。
+
+apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
+kind: MachineInventoryPool
+metadata:
+  name: arm-workloadcluster-control-plane-pool
+  namespace: cpaas-system
+spec:
+  clusterName: arm-workloadcluster
+  machineInventories:
+    - name: "<CP_INVENTORY_1>"
+      hostname: arm-workloadcluster-cp01
+    - name: "<CP_INVENTORY_2>"
+      hostname: arm-workloadcluster-cp02
+    - name: "<CP_INVENTORY_3>"
+      hostname: arm-workloadcluster-cp03

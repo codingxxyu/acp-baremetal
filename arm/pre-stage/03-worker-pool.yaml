@@ -1,8 +1,8 @@
 # Worker MachineInventoryPool（ACP 4.5.0）
 #
-# 与 CP 池同样：成员字段为 name + hostname。
-# 三台 Worker Inventory Ready 后、替换为真实 Inventory 名再 apply。
-# 一台主机只能属于一个池，不能与 CP 池共用主机。
+# 字段说明与 apply 前提同 02-cp-pool.yaml。
+# 一台主机只能出现在一个池里；两个节点组不能共用一个池。
+# 池内主机数 ≥ replicas；多出来的是备机，升级时会用同一个池的主机逐台替换节点。
 
 apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
 kind: MachineInventoryPool
@@ -10,7 +10,7 @@ metadata:
   name: arm-workloadcluster-worker-pool
   namespace: cpaas-system
 spec:
-  clusterName: arm-workloadcluster     # 请按 4.5.0 CRD 核对（见 03-cp-pool.yaml 注释）
+  clusterName: arm-workloadcluster
   machineInventories:
     - name: "<WORKER_INVENTORY_1>"
       hostname: arm-workloadcluster-worker01

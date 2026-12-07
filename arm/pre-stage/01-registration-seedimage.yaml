@@ -1,0 +1,82 @@
+# Alauda OS KU · arm64 的 MachineRegistration + SeedImage（ACP 4.5.0）
+#
+# 按 ACP 4.5 官方「Prepare Alauda OS for Hosts」生成器的 Registration 文件整理：
+#   https://docs.alauda.io/container_platform/4.5/workload_clusters/alauda_os/bare-metal/prepare_os.html
+#
+# 要点：
+#   - 一种 OS + 一种架构只要一份 Registration 和一个 ISO，所有业务集群共用；
+#     CP 和 Worker 用同一个 ISO，主机的角色由它进哪个 MachineInventoryPool 决定。
+#   - 名字沿用官方约定 alaudaos-<os>-<arch>；不能叫 global 或以 global- 开头。
+#   - 主机注册为 MachineInventory，名字是 alaudaos-ku-arm64-<system-uuid>。
+#   - device-selection: inventory：主机上报磁盘后停在 AwaitingTarget，
+#     逐台 annotate baremetal.alauda.io/install-target-device=<disk-id> 选系统盘。
+#   - ${...} 由 elemental-register 从 SMBIOS 数据展开，不要替换；arm64 主机必须提供 SMBIOS。
+
+apiVersion: elemental.cattle.io/v1beta1
+kind: MachineRegistration
+metadata:
+  name: alaudaos-ku-arm64
+  namespace: cpaas-system
+  labels:
+    app.kubernetes.io/part-of: cluster-api-provider-baremetal
+spec:
+  machineName: "alaudaos-ku-arm64-${System Information/UUID}"
+  machineInventoryLabels:
+    app.kubernetes.io/part-of: cluster-api-provider-baremetal
+    pool.baremetal.alauda.io/eligible: "true"
+    elemental.cattle.io/serial-number: "${System Information/Serial Number}"
+    # 主机架构，由 elemental-register 上报，保持原样
+    os.baremetal.alauda.io/arch: "${Runtime/Architecture}"
+    # Alauda OS KU 的 OS ID（见 OS Support Matrix）
+    os.baremetal.alauda.io/id: alaudaos.k.25
+  machineInventoryAnnotations:
+    elemental.cattle.io/machine-uuid: "${System Information/UUID}"
+  config:
+    elemental:
+      install:
+        # 主机上报磁盘并等待选盘；缺这一行，annotate 选盘流程不会生效
+        device-selection: inventory
+        eject-cd: true
+        reboot: true
+        # Alauda OS KU 必填：要安装的 rootfs 镜像（与 catalog 中的镜像同一归档、同一 tag）
+        system-uri: 10.243.166.36/tkestack/kubeos-rootfs:alaudaos-45.ku.202611121351-0.aarch64
+      registration:
+        # 有可用的硬件 TPM 就用，没有就用模拟 TPM（不能再同时写 emulate-tpm: true）
+        tpm-mode: auto
+        emulated-tpm-seed: -1
+---
+apiVersion: elemental.cattle.io/v1beta1
+kind: SeedImage
+metadata:
+  name: alaudaos-ku-arm64-iso
+  namespace: cpaas-system
+  labels:
+    app.kubernetes.io/part-of: cluster-api-provider-baremetal
+spec:
+  type: iso
+  # 构建 Live ISO 的镜像，只能是 kubeos-iso，不能填 rootfs
+  baseImage: 10.243.166.36/tkestack/kubeos-iso:alaudaos-45.ku.202611121351-0.aarch64
+  registrationRef:
+    apiVersion: elemental.cattle.io/v1beta1
+    kind: MachineRegistration
+    name: alaudaos-ku-arm64
+    namespace: cpaas-system
+  targetPlatform: linux/arm64
+  size: 20Gi
+  cleanupAfterMinutes: 120
+  # ⚠️ 待研发确认（现场仓库为 HTTP:80）：
+  #   官方 KU 模板没有下面这段 cloud-config。Live ISO 拉 rootfs 所用的仓库配置由
+  #   elemental-operator 从 public-registry-credential 自动注入（MachineRegistration
+  #   CRD 的 install-registry 字段说明）。官方文档没有覆盖 HTTP 仓库，这段是现场补丁：
+  #   确认自动注入已能处理 HTTP 后，删除这段。
+  cloud-config:
+    name: live-registry
+    stages:
+      network:
+        - files:
+            - path: /etc/containers/registries.conf.d/99-bootstrap-registry.conf
+              permissions: 0644
+              content: |
+                [[registry]]
+                location = "10.243.166.36"
+                insecure = true
