@@ -30,7 +30,7 @@ computes:
 # 控制平面 API 负载均衡（4.5.0 不支持 interface / vipMode）
 controlPlaneLoadBalancer:
   type: external                    # external=外部 LB；internal=自建 VRRP VIP
-  address: "<API_VIP>"              # IPv4；不能是节点地址；不能在 Pod/Service/Join CIDR 内
+  address: "10.243.166.55"          # IPv4；不能是节点地址；不能在 Pod/Service/Join CIDR 内
   port: 6443                        # 默认 6443
   # vrid: 10                        # 仅 type: internal 时必填（1–255，控制平面 L2 域内唯一）；external 请删除
 

@@ -1,6 +1,6 @@
 # ARM64 Worker MachineRegistration + SeedImage（ACP 4.5.0）
 #
-# 与 CP 版同样的 4.5.0 变更：镜像名换成 baremetal-base-image-iso / baremetal-base-image。
+# 与 CP 版同样的 4.5.0 变更：镜像名沿用 kubeos-iso / kubeos-rootfs，仅 tag 换成 4.5.0 交付 tag。
 # CP 与 Worker 必须使用各自独立的 Registration 与 SeedImage，不能混用生成后的 ISO。
 # 本文件存在 <...> 占位符时禁止 apply。
 
@@ -19,7 +19,7 @@ spec:
     kubernetes.io/arch: arm64
     pool.baremetal.alauda.io/eligible: "true"
     elemental.cattle.io/serial-number: "${System Information/Serial Number}"
-    os.baremetal.alauda.io/id: "<OS_ID>"
+    os.baremetal.alauda.io/id: "alaudaos-45.ku"
     os.baremetal.alauda.io/arch: "${Runtime/Architecture}"
   machineInventoryAnnotations:
     elemental.cattle.io/machine-uuid: "${System Information/UUID}"
@@ -27,7 +27,7 @@ spec:
     elemental:
       install:
         device: /dev/elemental-install-target
-        system-uri: "<PLATFORM_REGISTRY>/<BASE_IMAGE_PATH>:<BASE_IMAGE_TAG>"
+        system-uri: "10.243.166.36/tkestack/kubeos-rootfs:alaudaos-45.ku.202611121351-0.aarch64"
         eject-cd: true
         reboot: true
       registration:
@@ -43,7 +43,7 @@ metadata:
     app.kubernetes.io/part-of: cluster-api-provider-baremetal
 spec:
   type: iso
-  baseImage: "<PLATFORM_REGISTRY>/<BASE_IMAGE_ISO_PATH>:<BASE_IMAGE_TAG>"
+  baseImage: "10.243.166.36/tkestack/kubeos-iso:alaudaos-45.ku.202611121351-0.aarch64"
   registrationRef:
     apiVersion: elemental.cattle.io/v1beta1
     kind: MachineRegistration
@@ -61,5 +61,5 @@ spec:
               permissions: 0644
               content: |
                 [[registry]]
-                location = "<PLATFORM_REGISTRY>"
+                location = "10.243.166.36"
                 insecure = true        # 现场 registry 为 HTTPS 且证书可信时改为 false

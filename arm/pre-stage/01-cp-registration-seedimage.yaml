@@ -1,9 +1,10 @@
 # ARM64 Control Plane MachineRegistration + SeedImage（ACP 4.5.0）
 #
 # ⚠️ 与 4.4.1 旧项目的差异：
-#   - 镜像从 tkestack/kubeos-iso / kubeos-rootfs 改为
-#     baremetal-base-image-iso（SeedImage.baseImage）/ baremetal-base-image（install.system-uri）。
-#   - registry、OS ID、镜像 tag 全部换成 4.5.0 现场值（<...> 占位符）。
+#   - 镜像名沿用 kubeos-iso / kubeos-rootfs（非 baremetal-base-image），
+#     仅 tag 换成 4.5.0 交付 tag（alaudaos-45.ku.202611121351-0.aarch64）。
+#   - registry host 已填 10.243.166.36；若 registry 用非默认端口需补 `:<PORT>`（4.4.1 为 :11443）。
+#   - OS ID 从交付 tag 推断为 alaudaos-45.ku，待 OS Support Matrix 确认；project 默认 tkestack 待确认。
 #   - 4.5.0 引入 storage controller + spec.storage.volumes 管理磁盘，
 #     install.device / 软链接流程是否仍生效以 4.5.0 storage 章节为准（保留字段但待确认）。
 #
@@ -26,7 +27,7 @@ spec:
     kubernetes.io/arch: arm64
     pool.baremetal.alauda.io/eligible: "true"
     elemental.cattle.io/serial-number: "${System Information/Serial Number}"
-    os.baremetal.alauda.io/id: "<OS_ID>"            # 4.5.0 对应 Alauda OS ID
+    os.baremetal.alauda.io/id: "alaudaos-45.ku"      # 从交付 tag 推断，待 OS Support Matrix 确认
     os.baremetal.alauda.io/arch: "${Runtime/Architecture}"
   machineInventoryAnnotations:
     elemental.cattle.io/machine-uuid: "${System Information/UUID}"
@@ -36,8 +37,8 @@ spec:
         # 通用路径，不要在 SeedImage 里写死 /dev/sda 等具体盘符。
         # 4.5.0 若由 storage controller 接管磁盘，请以官方 storage 章节为准。
         device: /dev/elemental-install-target
-        # 指向导入的 baremetal-base-image（rootfs/reprovision 镜像），与 catalog 一致
-        system-uri: "<PLATFORM_REGISTRY>/<BASE_IMAGE_PATH>:<BASE_IMAGE_TAG>"
+        # 指向导入的 kubeos-rootfs（rootfs/reprovision 镜像），与 catalog 一致
+        system-uri: "10.243.166.36/tkestack/kubeos-rootfs:alaudaos-45.ku.202611121351-0.aarch64"
         eject-cd: true
         reboot: true
       registration:
@@ -54,8 +55,8 @@ metadata:
     app.kubernetes.io/part-of: cluster-api-provider-baremetal
 spec:
   type: iso
-  # 指向导入的 baremetal-base-image-iso（构建 Live ISO 的镜像），不能填 rootfs 镜像
-  baseImage: "<PLATFORM_REGISTRY>/<BASE_IMAGE_ISO_PATH>:<BASE_IMAGE_TAG>"
+  # 指向导入的 kubeos-iso（构建 Live ISO 的镜像），不能填 rootfs 镜像
+  baseImage: "10.243.166.36/tkestack/kubeos-iso:alaudaos-45.ku.202611121351-0.aarch64"
   registrationRef:
     apiVersion: elemental.cattle.io/v1beta1
     kind: MachineRegistration
@@ -73,5 +74,5 @@ spec:
               permissions: 0644
               content: |
                 [[registry]]
-                location = "<PLATFORM_REGISTRY>"
+                location = "10.243.166.36"
                 insecure = true        # 现场 registry 为 HTTPS 且证书可信时改为 false
