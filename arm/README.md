@@ -56,22 +56,22 @@ arm-workloadcluster
 
 > `ac` 只会从 `install-config.yaml` 渲染并应用 `BaremetalCluster` / `Cluster` / `KubeadmControlPlane` / `BaremetalMachineTemplate` / `MachineDeployment` 等 CAPI 资源；`MachineRegistration`、`SeedImage`、`MachineInventoryPool` 这些**准备阶段资源仍需手动 apply**（它们承载了现场 Inventory 名、hostname 等无法模板化的值）。
 
-## 3. 版本矩阵（4.5.0，⚠️ 全部需查 OS Support Matrix 确认）
+## 3. 版本矩阵（4.5.0）
 
-4.4.1 的确定值列在左列作对照，4.5.0 的准确值**必须以官方 OS Support Matrix / 交付包为准**，不要沿用旧值、不要猜 tag。
+4.4.1 的确定值列在左列作对照。4.5.0 中 **Kubernetes / Kube-OVN / CoreDNS / etcd 已现场确认**；其余（OS ID、BMP 版本、镜像 tag、平台 registry）仍需以 OS Support Matrix / 交付包为准，不要沿用旧值、不要猜 tag。
 
-| 项目 | 4.4.1（旧，仅供对照） | 4.5.0（待现场确认） |
+| 项目 | 4.4.1（旧，仅供对照） | 4.5.0 |
 |---|---|---|
-| Kubernetes | `v1.35.6-acp.9` | `<K8S_VERSION>`（如 `v1.3x.x-acp.y`） |
-| Alauda OS ID | `alaudaos.k.25` | `<OS_ID>`（如 `alaudaos.k.xx`） |
-| catalog key | `v1.35.6-acp.9_arm64_alaudaos.k.25` | `v<K8S_VERSION>_arm64_alaudaos.<OS_ID>` |
-| Kube-OVN chart | `v4.4.12` | `<KUBE_OVN_VERSION>` |
-| CoreDNS | `1.14.7-v4.4.7` | `<COREDNS_VERSION>` |
-| etcd | `v3.6.13-acp.2` | `<ETCD_VERSION>` |
-| Bare Metal Provider | `v1.0.0-feat.5…feat-cni-network-device` | `<BMP_VERSION>`（4.5.0 正式版） |
-| OS 镜像（ISO） | `tkestack/kubeos-iso:baremetal` | `baremetal-base-image-iso:<TAG>` |
-| OS 镜像（rootfs/reprovision） | `tkestack/kubeos-rootfs:baremetal` | `baremetal-base-image:<TAG>` |
-| 平台 registry | `10.243.166.5:11443` | `<PLATFORM_REGISTRY>` |
+| Kubernetes | `v1.35.6-acp.9` | `v1.36.4-acp3` ✅ |
+| Alauda OS ID | `alaudaos.k.25` | `<OS_ID>`（待确认，如 `alaudaos.k.xx`） |
+| catalog key | `v1.35.6-acp.9_arm64_alaudaos.k.25` | `v1.36.4-acp3_arm64_<OS_ID>` |
+| Kube-OVN chart | `v4.4.12` | `v1.16.18` ✅ |
+| CoreDNS | `1.14.7-v4.4.7` | `1.14.3-v4.5.3` ✅ |
+| etcd | `v3.6.13-acp.2` | `v3.6.13-acp.5` ✅ |
+| Bare Metal Provider | `v1.0.0-feat.5…feat-cni-network-device` | `<BMP_VERSION>`（待确认，4.5.0 正式版） |
+| OS 镜像（ISO） | `tkestack/kubeos-iso:baremetal` | `baremetal-base-image-iso:<TAG>`（待确认） |
+| OS 镜像（rootfs/reprovision） | `tkestack/kubeos-rootfs:baremetal` | `baremetal-base-image:<TAG>`（待确认） |
+| 平台 registry | `10.243.166.5:11443` | `<PLATFORM_REGISTRY>`（待确认） |
 
 ## 4. 部署总流程
 
@@ -128,14 +128,14 @@ kubectl -n cpaas-system get configmap elemental-image-catalog -o yaml
 ```bash
 kubectl -n cpaas-system patch configmap elemental-image-catalog \
   --type merge \
-  -p '{"data":{"<K8S_VERSION>_arm64_<OS_ID>":"<PLATFORM_REGISTRY>/<base-image路径>:<TAG>"}}'
+  -p '{"data":{"v1.36.4-acp3_arm64_<OS_ID>":"<PLATFORM_REGISTRY>/<base-image路径>:<TAG>"}}'
 ```
 
 精确核对：
 
 ```bash
 kubectl -n cpaas-system get configmap elemental-image-catalog \
-  -o jsonpath='{.data.<K8S_VERSION>_arm64_<OS_ID>}{"\n"}'
+  -o jsonpath='{.data.v1.36.4-acp3_arm64_<OS_ID>}{"\n"}'
 ```
 
 > 三段式 key 是 `<k8s版本>_<架构>_<os版本>`，架构用 `arm64`。若 key 缺失，`BaremetalMachine` 会进入 `Failed / Reason=ImageCatalogMiss`；事后补条目不会自动清除该状态，需删除受影响的 `Machine` 让其重建。
@@ -305,9 +305,10 @@ ac -n cpaas-system get machineinventorypools.infrastructure.cluster.x-k8s.io \
 
 ## 11. 现场值清单（apply 前必须全部确认）
 
+已确认的组件版本（Kubernetes `v1.36.4-acp3`、Kube-OVN `v1.16.18`、CoreDNS `1.14.3-v4.5.3`、etcd `v3.6.13-acp.5`）见第 3 节，下方不再重复列出。
+
 ```text
 <PLATFORM_REGISTRY>          平台镜像仓库地址，如 192.168.0.109
-<K8S_VERSION>                4.5.0 OS Support Matrix 的 Kubernetes 版本
 <OS_ID>                      4.5.0 的 Alauda OS ID，如 alaudaos.k.xx
 <BASE_IMAGE_TAG>             baremetal-base-image / -iso 的交付 tag
 <BASE_IMAGE_PATH>            baremetal-base-image（rootfs）在 registry 中的完整路径
@@ -348,7 +349,7 @@ grep -RInE '<[A-Z0-9_]+>' README.md install-config.yaml pre-stage
 | SeedImage 无下载地址 | 检查 ARM ISO 导入、默认 StorageClass/PVC、Bare Metal Provider；`cleanupAfterMinutes` 后 URL 可能被清理 |
 | Inventory 未 Ready | 是否仍从 Live ISO 启动、网络可达、时间同步、TPM、SMBIOS/DMI |
 | 反复启动 ISO | 弹出虚拟介质并把 BMC 启动顺序改为 disk-first |
-| `ImageCatalogMiss` | 确认三段式 key `<K8S_VERSION>_arm64_<OS_ID>` 指向 `base-image` 而非 ISO |
+| `ImageCatalogMiss` | 确认三段式 key `v1.36.4-acp3_arm64_<OS_ID>` 指向 `base-image` 而非 ISO |
 | `OSFamilyUnknown` | 检查 Inventory 的 `os.baremetal.alauda.io/id` 是否为 `<OS_ID>` |
 | rootfs 拉取失败 | 核对 `system-uri`、Live ISO registry 配置、交付包导入方式 |
 | Pool 不可用 | 检查 Inventory 名、owner、Ready、OS/arch 标签、`observedNetwork`、storage 是否 Prepare 完成 |
