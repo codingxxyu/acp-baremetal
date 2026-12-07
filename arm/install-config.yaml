@@ -1,0 +1,44 @@
+# install-config.yaml —— ac adm alpha cluster create 的输入
+#
+# ⚠️ 字段来源说明
+#   本文件基于 ACP 4.5.0 官方文档「在裸金属上创建集群」整理。官方确认的约束：
+#     - 节点组只接受 `replicas` + `baremetal.machineInventoryPool`，其余字段（cpuCore/
+#       memoryGiB/network/disks/hosts、provider.baremetal、credentialRef）会报字段名错误；
+#     - 主机规格/网络/磁盘由主机本身决定，不在本文件指定；
+#     - 无需指定 Kubernetes 版本，ac 自动安装平台支持的最新版。
+#   顶层字段名、层级与 apiVersion/kind 以 4.5.0 `ac` 命令文档为准；强烈建议先执行
+#     `ac adm alpha cluster manifests --dir . --provider baremetal`
+#   渲染一遍，核对生成的 CAPI 资源后再正式 create。
+#
+# 本文件不含 <...> 占位符时才能用于 create。
+
+name: arm-workloadcluster            # 业务集群名，不能叫 global
+
+controlPlane:
+  replicas: 3
+  baremetal:
+    # 必填，对应 pre-stage/03-cp-pool.yaml 的池名
+    machineInventoryPool: arm-workloadcluster-control-plane-pool
+
+computes:
+  - name: worker
+    replicas: 3
+    baremetal:
+      # 必填，对应 pre-stage/04-worker-pool.yaml 的池名
+      machineInventoryPool: arm-workloadcluster-worker-pool
+
+# 控制平面 API 负载均衡（4.5.0 不支持 interface / vipMode）
+controlPlaneLoadBalancer:
+  type: external                    # external=外部 LB；internal=自建 VRRP VIP
+  address: "<API_VIP>"              # IPv4；不能是节点地址；不能在 Pod/Service/Join CIDR 内
+  port: 6443                        # 默认 6443
+  # vrid: 10                        # 仅 type: internal 时必填（1–255，控制平面 L2 域内唯一）；external 请删除
+
+# 集群网络（Pod/Service CIDR；Join CIDR 由 Kube-OVN 决定，须与 Global/其他集群/物理网不冲突）
+clusterNetwork:
+  pods:
+    cidrBlocks:
+      - "100.150.0.0/16"            # 按现场规划，示例沿用旧项目
+  services:
+    cidrBlocks:
+      - "100.151.0.0/16"            # 按现场规划，示例沿用旧项目

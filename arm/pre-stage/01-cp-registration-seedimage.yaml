@@ -1,0 +1,77 @@
+# ARM64 Control Plane MachineRegistration + SeedImage（ACP 4.5.0）
+#
+# ⚠️ 与 4.4.1 旧项目的差异：
+#   - 镜像从 tkestack/kubeos-iso / kubeos-rootfs 改为
+#     baremetal-base-image-iso（SeedImage.baseImage）/ baremetal-base-image（install.system-uri）。
+#   - registry、OS ID、镜像 tag 全部换成 4.5.0 现场值（<...> 占位符）。
+#   - 4.5.0 引入 storage controller + spec.storage.volumes 管理磁盘，
+#     install.device / 软链接流程是否仍生效以 4.5.0 storage 章节为准（保留字段但待确认）。
+#
+# ${...} 占位符由 elemental-register 从 SMBIOS 数据展开，不要替换。
+# 本文件存在 <...> 占位符时禁止 apply。
+
+apiVersion: elemental.cattle.io/v1beta1
+kind: MachineRegistration
+metadata:
+  name: arm-workloadcluster-cp-registration
+  namespace: cpaas-system
+  labels:
+    app.kubernetes.io/part-of: cluster-api-provider-baremetal
+    kubernetes.io/arch: arm64
+spec:
+  # System UUID 比 Serial Number 在虚拟化测试环境更可靠
+  machineName: "arm-workloadcluster-cp-arm64-${System Information/UUID}"
+  machineInventoryLabels:
+    app.kubernetes.io/part-of: cluster-api-provider-baremetal
+    kubernetes.io/arch: arm64
+    pool.baremetal.alauda.io/eligible: "true"
+    elemental.cattle.io/serial-number: "${System Information/Serial Number}"
+    os.baremetal.alauda.io/id: "<OS_ID>"            # 4.5.0 对应 Alauda OS ID
+    os.baremetal.alauda.io/arch: "${Runtime/Architecture}"
+  machineInventoryAnnotations:
+    elemental.cattle.io/machine-uuid: "${System Information/UUID}"
+  config:
+    elemental:
+      install:
+        # 通用路径，不要在 SeedImage 里写死 /dev/sda 等具体盘符。
+        # 4.5.0 若由 storage controller 接管磁盘，请以官方 storage 章节为准。
+        device: /dev/elemental-install-target
+        # 指向导入的 baremetal-base-image（rootfs/reprovision 镜像），与 catalog 一致
+        system-uri: "<PLATFORM_REGISTRY>/<BASE_IMAGE_PATH>:<BASE_IMAGE_TAG>"
+        eject-cd: true
+        reboot: true
+      registration:
+        # 无硬件 TPM（/dev/tpm0）时设为 true；有真实 TPM 时 false
+        emulate-tpm: true
+        emulated-tpm-seed: -1
+---
+apiVersion: elemental.cattle.io/v1beta1
+kind: SeedImage
+metadata:
+  name: arm-workloadcluster-cp-registration-iso
+  namespace: cpaas-system
+  labels:
+    app.kubernetes.io/part-of: cluster-api-provider-baremetal
+spec:
+  type: iso
+  # 指向导入的 baremetal-base-image-iso（构建 Live ISO 的镜像），不能填 rootfs 镜像
+  baseImage: "<PLATFORM_REGISTRY>/<BASE_IMAGE_ISO_PATH>:<BASE_IMAGE_TAG>"
+  registrationRef:
+    apiVersion: elemental.cattle.io/v1beta1
+    kind: MachineRegistration
+    name: arm-workloadcluster-cp-registration
+    namespace: cpaas-system
+  targetPlatform: linux/arm64
+  size: 20Gi
+  cleanupAfterMinutes: 240
+  cloud-config:
+    name: live-registry
+    stages:
+      network:
+        - files:
+            - path: /etc/containers/registries.conf.d/99-bootstrap-registry.conf
+              permissions: 0644
+              content: |
+                [[registry]]
+                location = "<PLATFORM_REGISTRY>"
+                insecure = true        # 现场 registry 为 HTTPS 且证书可信时改为 false
