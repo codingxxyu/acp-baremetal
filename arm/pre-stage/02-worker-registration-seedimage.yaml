@@ -62,4 +62,4 @@ spec:
               content: |
                 [[registry]]
                 location = "10.243.166.36"
-                insecure = true        # 现场 registry 为 HTTPS 且证书可信时改为 false
+                insecure = true        # registry 为 HTTP(80)，必须 insecure=true

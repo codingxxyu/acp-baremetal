@@ -3,7 +3,7 @@
 # ⚠️ 与 4.4.1 旧项目的差异：
 #   - 镜像名沿用 kubeos-iso / kubeos-rootfs（非 baremetal-base-image），
 #     仅 tag 换成 4.5.0 交付 tag（alaudaos-45.ku.202611121351-0.aarch64）。
-#   - registry host 已填 10.243.166.36；若 registry 用非默认端口需补 `:<PORT>`（4.4.1 为 :11443）。
+#   - registry 已确认 10.243.166.36:80（HTTP，80 默认端口）。
 #   - OS ID 从交付 tag 推断为 alaudaos-45.ku，待 OS Support Matrix 确认；project 默认 tkestack 待确认。
 #   - 4.5.0 引入 storage controller + spec.storage.volumes 管理磁盘，
 #     install.device / 软链接流程是否仍生效以 4.5.0 storage 章节为准（保留字段但待确认）。
@@ -75,4 +75,4 @@ spec:
               content: |
                 [[registry]]
                 location = "10.243.166.36"
-                insecure = true        # 现场 registry 为 HTTPS 且证书可信时改为 false
+                insecure = true        # registry 为 HTTP(80)，必须 insecure=true

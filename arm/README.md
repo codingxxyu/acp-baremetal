@@ -58,7 +58,7 @@ arm-workloadcluster
 
 ## 3. 版本矩阵（4.5.0）
 
-4.4.1 的确定值列在左列作对照。4.5.0 中 **Kubernetes / Kube-OVN / CoreDNS / etcd / OS 镜像 tag 已现场确认**；OS ID 由交付包 tag 推断为 `alaudaos-45.ku`，BMP 版本、registry 端口、镜像 project 仍待确认，以 OS Support Matrix / 交付包为准，不要沿用旧值、不要猜。
+4.4.1 的确定值列在左列作对照。4.5.0 中 **Kubernetes / Kube-OVN / CoreDNS / etcd / OS 镜像 tag / registry 已现场确认**；OS ID 由交付包 tag 推断为 `alaudaos-45.ku`，BMP 版本、镜像 project 仍待确认，以 OS Support Matrix / 交付包为准，不要沿用旧值、不要猜。
 
 | 项目 | 4.4.1（旧，仅供对照） | 4.5.0 |
 |---|---|---|
@@ -71,7 +71,7 @@ arm-workloadcluster
 | Bare Metal Provider | `v1.0.0-feat.5…feat-cni-network-device` | `<BMP_VERSION>`（待确认，4.5.0 正式版） |
 | OS 镜像（ISO） | `tkestack/kubeos-iso:baremetal` | `kubeos-iso:alaudaos-45.ku.202611121351-0.aarch64` ✅ |
 | OS 镜像（rootfs/reprovision） | `tkestack/kubeos-rootfs:baremetal` | `kubeos-rootfs:alaudaos-45.ku.202611121351-0.aarch64` ✅ |
-| 平台 registry | `10.243.166.5:11443` | `10.243.166.36`（端口待确认） |
+| 平台 registry | `10.243.166.5:11443` | `10.243.166.36:80`（HTTP） ✅ |
 
 ## 4. 部署总流程
 
@@ -305,10 +305,9 @@ ac -n cpaas-system get machineinventorypools.infrastructure.cluster.x-k8s.io \
 
 ## 11. 现场值清单（apply 前必须全部确认）
 
-已确认的组件版本（Kubernetes `v1.36.4-acp3`、Kube-OVN `v1.16.18`、CoreDNS `1.14.3-v4.5.3`、etcd `v3.6.13-acp.5`）见第 3 节，下方不再重复列出。其余已确认：API VIP `10.243.166.55`、registry host `10.243.166.36`、镜像名 `kubeos-iso`/`kubeos-rootfs`、镜像 tag `alaudaos-45.ku.202611121351-0.aarch64`、OS ID 推断 `alaudaos-45.ku`。
+已确认的组件版本（Kubernetes `v1.36.4-acp3`、Kube-OVN `v1.16.18`、CoreDNS `1.14.3-v4.5.3`、etcd `v3.6.13-acp.5`）见第 3 节，下方不再重复列出。其余已确认：API VIP `10.243.166.55`、registry `10.243.166.36:80`（HTTP）、镜像名 `kubeos-iso`/`kubeos-rootfs`、镜像 tag `alaudaos-45.ku.202611121351-0.aarch64`、OS ID 推断 `alaudaos-45.ku`。
 
 ```text
-<REGISTRY_PORT>              registry 端口（host 已确认 10.243.166.36；4.4.1 为 :11443，以 public-registry-credential 为准）
 <PROJECT>                    镜像 project（默认沿用 tkestack，待 4.5.0 文档确认）
 <OS_ID>                      Alauda OS ID（推断 alaudaos-45.ku，待 OS Support Matrix 确认）
 <SSH_AUTHORIZED_KEY>         写入节点的 SSH 公钥（4.5.0 由 ac 渲染 KubeadmConfigTemplate，接入方式见 8.1）
