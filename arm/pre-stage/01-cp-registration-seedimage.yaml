@@ -5,8 +5,8 @@
 #     仅 tag 换成 4.5.0 交付 tag（alaudaos-45.ku.202611121351-0.aarch64）。
 #   - registry 已确认 10.243.166.36:80（HTTP，80 默认端口）。
 #   - OS ID 为 alaudaos.k.25（官方文档）；project 默认 tkestack。
-#   - 4.5.0 引入 storage controller + spec.storage.volumes 管理磁盘，
-#     install.device / 软链接流程是否仍生效以 4.5.0 storage 章节为准（保留字段但待确认）。
+#   - 4.5.0 不在注册文件里写死系统盘：主机注册后停在 AwaitingTarget，
+#     逐台 annotate 选盘（baremetal.alauda.io/install-target-device=<disk-id>）。
 #
 # ${...} 占位符由 elemental-register 从 SMBIOS 数据展开，不要替换。
 # 本文件存在 <...> 占位符时禁止 apply。
@@ -34,9 +34,8 @@ spec:
   config:
     elemental:
       install:
-        # 通用路径，不要在 SeedImage 里写死 /dev/sda 等具体盘符。
-        # 4.5.0 若由 storage controller 接管磁盘，请以官方 storage 章节为准。
-        device: /dev/elemental-install-target
+        # 4.5.0 不在注册文件里写死系统盘：主机注册后停在 AwaitingTarget，
+        # 逐台 annotate 选盘（baremetal.alauda.io/install-target-device=<disk-id>）。
         # 指向导入的 kubeos-rootfs（rootfs/reprovision 镜像），与 catalog 一致
         system-uri: "10.243.166.36/tkestack/kubeos-rootfs:alaudaos-45.ku.202611121351-0.aarch64"
         eject-cd: true

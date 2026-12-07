@@ -26,7 +26,8 @@ spec:
   config:
     elemental:
       install:
-        device: /dev/elemental-install-target
+        # 4.5.0 不在注册文件里写死系统盘：主机注册后停在 AwaitingTarget，
+        # 逐台 annotate 选盘（baremetal.alauda.io/install-target-device=<disk-id>）。
         system-uri: "10.243.166.36/tkestack/kubeos-rootfs:alaudaos-45.ku.202611121351-0.aarch64"
         eject-cd: true
         reboot: true

@@ -13,7 +13,7 @@
 | 节点组字段 | 分散在各 CAPI 资源中 | `controlPlane.baremetal.machineInventoryPool` / `computes[].baremetal.machineInventoryPool` |
 | Kubernetes 版本 | KCP/MachineDeployment 写死 `v1.35.6-acp.9` | 不写，`ac` 自动安装平台支持的最新版 |
 | OS 镜像名 | `tkestack/kubeos-iso:baremetal` + `tkestack/kubeos-rootfs:baremetal` | `kubeos-iso` + `kubeos-rootfs`（镜像名不变，tag 换为 `alaudaos-45.ku.…-0.aarch64`） |
-| 磁盘选择 | Live ISO 手工 `lsblk` + 软链接 `/dev/elemental-install-target` | 平台引入 `spec.storage.volumes` 存储声明 + storage controller 自动 Prepare |
+| 磁盘选择 | Live ISO 手工 `lsblk` + 软链接 `/dev/elemental-install-target` | 主机注册后停在 `AwaitingTarget`，逐台 `annotate install-target-device` 选系统盘 |
 | registry 来源 | `Cluster` annotation `cpaas.io/registry-address` 手写 | 从 `cpaas-system/public-registry-credential` 读取，创建后不可改 |
 | 节点组其它字段 | 可手写 CPU/内存/网络/磁盘 | 只接受 `replicas` + `baremetal.machineInventoryPool`，其余报错 |
 
@@ -190,19 +190,36 @@ kubectl -n cpaas-system get seedimage <cp-seedimage> -o jsonpath='{.status.check
 
 确认 `SeedImageReady=True`、`downloadURL` / `checksumURL` 非空，再把生成的 ARM64 ISO 挂到主机。
 
-### 6.2 启动主机、注册并安装 OS
+### 6.2 启动主机、注册并选系统盘
 
-把 SeedImage ISO 挂到主机虚拟光驱并从光驱启动，进入 Live OS 后让 `elemental-register` / Elemental Operator 完成注册与安装。
+把 SeedImage ISO 挂到主机虚拟光驱并从光驱启动。主机进入 Live OS 后，`elemental-register` 自动注册为 `MachineInventory`，随后停在 `AwaitingTarget`、上报它发现的磁盘候选，**等待你逐台选系统盘**。
 
-> 4.4.1 里的「手工 `lsblk` + 软链接 `/dev/elemental-install-target` 选盘」流程，在 4.5.0 中由 **storage controller + `spec.storage.volumes` 存储声明**承接。磁盘选择以 4.5.0 storage 章节为准；若仍需要在 Live ISO 内确认盘符，可参考旧项目的 `lsblk -d -e7 -o NAME,PATH,TYPE,SIZE,MODEL,SERIAL,WWN,HCTL` 排查，但不要在 YAML 里写死 `/dev/sdX`。
+> 4.4.1 的「注册文件里写死通用盘符 `/dev/elemental-install-target`」在 4.5.0 已弃用：选盘改为对 `MachineInventory` 打 annotate，**每台主机都要选一次，即使只有一块盘**。annotate 的值必须是候选列表里的磁盘 **ID**，`/dev/sdX`、`wwn:0x…` 形式都会被拒绝。
+
+列候选磁盘（看 `id` / `eligible` / `path` / `sizeBytes` / 不可选原因）：
+
+```bash
+ac config use-cluster global
+ac -n cpaas-system get machineinventories.elemental.cattle.io <inventory-name> \
+  -o jsonpath='{range .status.install.candidates[*]}{.id}{"\t"}{.eligible}{"\t"}{.path}{"\t"}{.sizeBytes}{"\t"}{.reasons}{"\n"}{end}'
+```
+
+按大小/路径识别系统盘，选一个 `eligible=true` 的、用它的 **ID** annotate：
+
+```bash
+ac -n cpaas-system annotate machineinventories.elemental.cattle.io <inventory-name> \
+  baremetal.alauda.io/install-target-device=<disk-id>
+```
+
+选中后 phase 变为 `Installing`，主机把 Alauda OS 装到该盘并重启，选择不可更改。安装成功后弹出 ISO、改 disk-first 启动。
 
 从 global 核对 Inventory：
 
 ```bash
-kubectl -n cpaas-system get machineinventories.elemental.cattle.io -o wide
+ac -n cpaas-system get machineinventories.elemental.cattle.io -o wide
 ```
 
-每台 Inventory 需满足：`Ready=True`、`os.baremetal.alauda.io/arch=arm64`、`os.baremetal.alauda.io/id=alaudaos.k.25`、plan state `Applied`、`observedNetwork` 已发现、UUID/MAC 与规划对应。安装成功后弹出 ISO、改 disk-first 启动。
+每台 Inventory 需满足：`Ready=True`、`PHASE=Installed`、`os.baremetal.alauda.io/arch=arm64`、`os.baremetal.alauda.io/id=alaudaos.k.25`、`observedNetwork` 已发现、UUID/MAC 与规划对应。
 
 ---
 
@@ -350,7 +367,7 @@ grep -RInE '<[A-Z0-9_]+>' README.md install-config.yaml pre-stage
 | `ImageCatalogMiss` | 确认三段式 key `v1.36.4-acp.3_arm64_alaudaos.k.25` 指向 `kubeos-rootfs` 而非 ISO，且 `v1.36.4-acp.3_etcd` 已加 |
 | `OSFamilyUnknown` | 检查 Inventory 的 `os.baremetal.alauda.io/id` 是否为 `alaudaos.k.25` |
 | rootfs 拉取失败 | 核对 `system-uri`、Live ISO registry 配置、交付包导入方式 |
-| Pool 不可用 | 检查 Inventory 名、owner、Ready、OS/arch 标签、`observedNetwork`、storage 是否 Prepare 完成 |
+| Pool 不可用 | 检查 Inventory 名、owner、Ready、OS/arch 标签、`observedNetwork` |
 | API 不通 | 检查 `10.243.166.55:6443` 是否 TCP 透传到三台 CP，Worker 不进 API LB |
 | CIDR 冲突 | 停止，重新选不与 Global / 其他 Workload / 物理网络冲突的 Pod/Service/Join CIDR |
 | 字段名报错 | 节点组里填了 `replicas` + `machineInventoryPool` 以外的字段，删掉即可 |

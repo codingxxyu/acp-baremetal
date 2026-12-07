@@ -3,9 +3,6 @@
 # ⚠️ 与 4.4.1 旧项目的差异：
 #   - 成员字段移除 networkDevice（4.5.0 的 install-config 路径不再暴露该字段，
 #     网络设备由主机 observedNetwork 决定）；是否仍支持逐主机覆盖以 4.5.0 CRD 为准。
-#   - 4.5.0 引入 spec.storage.volumes 存储声明：非空存储声明是分配门控条件，
-#     inventory 只有在 storage 成功 Prepare 后才算 Available 给 CAPI。
-#     磁盘管理以 4.5.0 storage 章节为准，本文件暂不展开 storage 字段。
 #
 # 只有三台 CP 已从 Live ISO 退出、注册为 MachineInventory 且 Ready=True 后才能 apply。
 # machineInventories[].name 替换为真实 Inventory 名后再 apply。

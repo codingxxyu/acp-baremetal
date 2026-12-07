@@ -1,6 +1,6 @@
 # Worker MachineInventoryPool（ACP 4.5.0）
 #
-# 与 CP 池同样：成员字段为 name + hostname；storage 声明以 4.5.0 storage 章节为准。
+# 与 CP 池同样：成员字段为 name + hostname。
 # 三台 Worker Inventory Ready 后、替换为真实 Inventory 名再 apply。
 # 一台主机只能属于一个池，不能与 CP 池共用主机。
 
