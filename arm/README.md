@@ -58,7 +58,7 @@ arm-workloadcluster
 
 ## 3. 版本矩阵（4.5.0）
 
-4.4.1 的确定值列在左列作对照。4.5.0 中 **Kubernetes / Kube-OVN / CoreDNS / etcd / OS 镜像 tag / registry 已现场确认**；OS ID 按官方文档为 `alaudaos.k.25`，BMP 版本仍待确认，以 OS Support Matrix / 交付包为准，不要沿用旧值、不要猜。
+4.4.1 的确定值列在左列作对照。4.5.0 中 **Kubernetes / Kube-OVN / CoreDNS / etcd / OS 镜像 tag / registry / Bare Metal Provider 已现场确认**；OS ID 按官方文档为 `alaudaos.k.25`，以 OS Support Matrix / 交付包为准，不要沿用旧值、不要猜。
 
 | 项目 | 4.4.1（旧，仅供对照） | 4.5.0 |
 |---|---|---|
@@ -68,7 +68,7 @@ arm-workloadcluster
 | Kube-OVN chart | `v4.4.12` | `v1.16.18` ✅ |
 | CoreDNS | `1.14.7-v4.4.7` | `1.14.3-v4.5.3` ✅ |
 | etcd | `v3.6.13-acp.2` | `v3.6.13-acp.5` ✅ |
-| Bare Metal Provider | `v1.0.0-feat.5…feat-cni-network-device` | `<BMP_VERSION>`（待确认，4.5.0 正式版） |
+| Bare Metal Provider | `v1.0.0-feat.5…feat-cni-network-device` | `v4.5.11` ✅ |
 | OS 镜像（ISO） | `tkestack/kubeos-iso:baremetal` | `kubeos-iso:alaudaos-45.ku.202611121351-0.aarch64` ✅ |
 | OS 镜像（rootfs/reprovision） | `tkestack/kubeos-rootfs:baremetal` | `kubeos-rootfs:alaudaos-45.ku.202611121351-0.aarch64` ✅ |
 | 平台 registry | `10.243.166.5:11443` | `10.243.166.36:80`（HTTP） ✅ |
