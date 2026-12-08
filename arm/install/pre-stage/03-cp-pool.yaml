@@ -1,6 +1,6 @@
 # Control Plane MachineInventoryPool（ACP 4.5.0）
 #
-# apply 前三台 CP 主机都必须是「可用主机」（见 README 第 6 步「确认可用主机」）：
+# apply 前三台 CP 主机都必须是「可用主机」（见 README 第 6 步）：
 #   READY=True、PHASE=Installed、PLAN 不是 <none>、不在任何其他池里（POOL=<none>）。
 # machineInventories[].name 填 MachineInventory 的准确名字（alaudaos-ku-arm64-<system-uuid>）。
 #
@@ -18,6 +18,8 @@ metadata:
 spec:
   clusterName: arm-workloadcluster
   machineInventories:
+    # 每台主机一项；name 必填，hostname 可选（不填用 Inventory 名）
+    # networkDevice 可选：只有各主机网卡名不一致时，按主机写网卡名，例如 networkDevice: enp1s0
     - name: "<CP_INVENTORY_1>"
       hostname: arm-workloadcluster-cp01
     - name: "<CP_INVENTORY_2>"

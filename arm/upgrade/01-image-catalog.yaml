@@ -1,0 +1,24 @@
+# elemental-image-catalog 补丁：加入 ACP 4.5.1 的 key（ARM64 · Alauda OS KU）
+#
+# 用途：升级时主机逐台重装成 4.5.1，provider 按这里的 key 找 4.5.1 的 OS 镜像和 etcd 镜像。
+#       发起升级前必须加好；缺 key 时升级停在 ImageCatalogMiss，补上后自动继续。
+#
+# 用法（global 上，upgrade/ 目录下）：
+#   ac config use-cluster global
+#   ac -n cpaas-system patch configmap elemental-image-catalog --type merge --patch-file 01-image-catalog.yaml
+#
+# 这是 merge 补丁：只加下面两个 key，4.5.0 的 key 和其他已有 key 原样保留，不要删。
+# 这个补丁会在 global 上生成一个 ResourcePatch，不要删它。
+#
+# 要填的三个值（见 README「要改的文件和参数」）：
+#   <TARGET_K8S_VERSION>   4.5.1 对应的 Kubernetes 版本，带前导 v，例如 v1.36.4-acp.N
+#                          查 4.5.1 官方文档 Alauda OS Support Matrix → Version Mapping
+#   <TARGET_ETCD_TAG>      4.5.1 对应的 etcd tag，同一张表
+#   <TARGET_OS_IMAGE_TAG>  4.5.1 KU arm64 OS 归档的文件名去掉 .tar（与第 2 步推送的 tag 一致）
+
+data:
+  # OS 镜像 key，格式 <k8s 版本>_<架构>_<OS ID>；值只写 项目/镜像:tag，必须是 kubeos-rootfs
+  <TARGET_K8S_VERSION>_arm64_alaudaos.k.25: tkestack/kubeos-rootfs:<TARGET_OS_IMAGE_TAG>
+
+  # etcd key，格式 <k8s 版本>_etcd
+  <TARGET_K8S_VERSION>_etcd: acp/k8s/etcd:<TARGET_ETCD_TAG>

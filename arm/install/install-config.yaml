@@ -22,6 +22,12 @@ cluster:
   clusterName: arm-workloadcluster    # 业务集群名，不能叫 global
   sshKeys:
     - "<SSH_AUTHORIZED_KEY>"          # 写入节点的 SSH 公钥（私钥不入库）
+  # 可选：不用 global 的仓库、改用专用仓库时才写（Secret 需提前建在 cpaas-system）；集群建好后不能改
+  # registrySecretRef:
+  #   name: <registry-secret-name>
+  #   namespace: cpaas-system
+  # 可选：Secret 静态加密密钥（16/24/32 字节 aescbc 密钥的 base64）；不写则自动生成并只存在 manifests/ 里
+  # encryptionProviderConfig: <encryption-key>
   ntpServers:                         # 现场 NTP（UDP 123 需放通）；生产集群不要依赖公网 NTP
     - "<NTP_SERVER>"
   network:
@@ -38,12 +44,12 @@ cluster:
 controlPlane:
   replicas: 3
   baremetal:
-    # 必填，对应 pre-stage/02-cp-pool.yaml 的池名
+    # 必填，对应 pre-stage/03-cp-pool.yaml 的池名
     machineInventoryPool: arm-workloadcluster-control-plane-pool
 
 computes:
   - name: worker
     replicas: 3
     baremetal:
-      # 必填，对应 pre-stage/03-worker-pool.yaml 的池名
+      # 必填，对应 pre-stage/04-worker-pool.yaml 的池名
       machineInventoryPool: arm-workloadcluster-worker-pool

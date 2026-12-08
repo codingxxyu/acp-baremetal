@@ -1,6 +1,6 @@
 # Worker MachineInventoryPool（ACP 4.5.0）
 #
-# 字段说明与 apply 前提同 02-cp-pool.yaml。
+# 字段说明与 apply 前提同 03-cp-pool.yaml。
 # 一台主机只能出现在一个池里；两个节点组不能共用一个池。
 # 池内主机数 ≥ replicas；多出来的是备机，升级时会用同一个池的主机逐台替换节点。
 
@@ -12,6 +12,8 @@ metadata:
 spec:
   clusterName: arm-workloadcluster
   machineInventories:
+    # 每台主机一项；name 必填，hostname 可选（不填用 Inventory 名）
+    # networkDevice 可选：只有各主机网卡名不一致时，按主机写网卡名，例如 networkDevice: enp1s0
     - name: "<WORKER_INVENTORY_1>"
       hostname: arm-workloadcluster-worker01
     - name: "<WORKER_INVENTORY_2>"
