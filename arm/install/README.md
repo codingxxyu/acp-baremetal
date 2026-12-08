@@ -44,7 +44,7 @@ install/
 | `07-worker-pool.yaml`（场景 A） | `machineInventories[].name` | `<WORKER_INVENTORY_1/2/3>` | **第 6 步后填** |
 | | `machineInventories[].hostname` | `arm-workloadcluster-worker01/02/03` | 节点名，可改 |
 | `08-cluster-*/install-config.yaml` | `cluster.sshKeys` | `<SSH_AUTHORIZED_KEY>` | 节点 `boot` 用户的 SSH 公钥 |
-| | `cluster.ntpServers` | `<NTP_SERVER>` | 现场 NTP 服务器 |
+| | `cluster.ntpServers` | `<NTP_SERVER>` | 现场 NTP 服务器的 IP 或域名；没有就写 `ntpServers: []` |
 | | `cluster.network.podCIDR` / `serviceCIDR` / `kubeOVN.joinCIDR` | `100.150.0.0/16` / `100.151.0.0/16` / `100.64.0.0/16` | 三者不能重叠，也不能和 global、其他集群、主机网络重叠 |
 | | `cluster.network.loadBalancer.address` / `port` | `10.243.166.153` / `6443` | 外部 LB 的 VIP |
 | | `controlPlane.replicas` | `3` | 不超过 CP 池里的主机数 |

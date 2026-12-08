@@ -33,7 +33,9 @@ cluster:
   #   namespace: cpaas-system
   # 可选：Secret 静态加密密钥（16/24/32 字节 aescbc 密钥的 base64）；不写则自动生成并只存在 manifests/ 里
   # encryptionProviderConfig: <encryption-key>
-  ntpServers:                         # 现场 NTP（UDP 123 需放通）；生产集群不要依赖公网 NTP
+  # 可选：节点的 NTP 服务器（IP 或域名），写进 chronyd，优先于系统镜像自带的时间源；UDP 123 要放通。
+  # 现场没有 NTP 服务器就整段换成 ntpServers: []（官方默认值，用镜像自带的时间配置）。
+  ntpServers:
     - "<NTP_SERVER>"
   network:
     podCIDR: "100.150.0.0/16"         # 按现场规划，示例沿用旧项目
