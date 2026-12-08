@@ -38,7 +38,7 @@ install/
 | `03-image-catalog.yaml` | 两个 key 和值 | 4.5.0 + KU arm64 的值 | 已按 4.5.0 填好，一般不改 |
 | `04-registration-seedimage.yaml` | `system-uri` | `10.243.166.153/tkestack/kubeos-rootfs:<tag>` | 仓库地址 + rootfs 镜像，tag 与第 2 步推送的一致 |
 | | `SeedImage.spec.baseImage` | `10.243.166.153/tkestack/kubeos-iso:<tag>` | 仓库地址 + ISO 镜像，与 `system-uri` 同一个 tag |
-| | `cloud-config` 里的 `location` | `10.243.166.153` | 现场补丁：Live ISO 拉 rootfs 时不校验仓库证书，仓库地址变了才改 |
+| | `cloud-config` 里的 `location` | `10.243.166.153` | 现场补丁：Live ISO 拉 rootfs 时不校验仓库证书（自签），仓库地址变了才改 |
 | `07-cp-pool.yaml` | `machineInventories[].name` | `<CP_INVENTORY_1/2/3>` | **第 6 步后填**，Inventory 的准确名字 |
 | | `machineInventories[].hostname` | `arm-workloadcluster-cp01/02/03` | 节点名，可改 |
 | `07-worker-pool.yaml`（场景 A） | `machineInventories[].name` | `<WORKER_INVENTORY_1/2/3>` | **第 6 步后填** |
@@ -133,10 +133,10 @@ ac -n cpaas-system get configmap elemental-image-catalog -o yaml
 ac apply -f 04-registration-seedimage.yaml
 ac -n cpaas-system wait --for=condition=SeedImageReady=True seedimage/alaudaos-ku-arm64-iso --timeout=30m
 ac -n cpaas-system get seedimage alaudaos-ku-arm64-iso \
-  -o jsonpath='{.status.downloadURL}{"\n"}{.status.checksumURL}{"\n"}'
+  -o jsonpath='{.status.conditions[?(@.type=="SeedImageReady")].reason}{"\n"}{.status.downloadURL}{"\n"}{.status.checksumURL}{"\n"}'
 ```
 
-下载 ISO 并比对哈希：
+第一行是 `SeedImageBuildSuccess`、后两行不为空，再下载 ISO 并比对哈希：
 
 ```bash
 curl -sSk <checksum-url> | awk '{print $1}'

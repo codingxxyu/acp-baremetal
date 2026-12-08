@@ -1,6 +1,6 @@
 # ARM64 裸金属业务集群升级：ACP 4.5.0 → 4.5.1
 
-把 `install/` 建好的业务集群 `arm-workloadcluster` 从 4.5.0 升到 4.5.1。**前提：global 已经升到 4.5.1**，业务集群只能升到 global 当前的版本。
+把 `install/` 建好的业务集群 `arm-workloadcluster` 从 4.5.0 升到 4.5.1。**前提：global 已经升到 4.5.1**，业务集群只能升到 global 当前的版本。global 是非 Alauda OS（`setup.sh` 装的）时，按 acp-install 仓库的 `4.5.1/upgrade/README.md` 第 1–13 步升级 global；那篇的第 14–17 步（业务集群）对本集群不用做，改按本文做。
 
 只有 3 个 Master（场景 B）和 Master + Worker（场景 A）都按本文升级，区别只在第 5 步。控制平面要 ≥ 3 台，只有 1 个 Master 的集群不能升级。升级后再加 Worker，按 `../workers/README.md` 做，K8s 版本从控制平面读出来就是 4.5.1 的版本。
 

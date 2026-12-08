@@ -64,11 +64,10 @@ spec:
   targetPlatform: linux/arm64
   size: 20Gi
   cleanupAfterMinutes: 120
-  # ⚠️ 待研发确认（现场仓库为 HTTPS:443，证书可能是自签的）：
-  #   官方 KU 模板没有下面这段 cloud-config。Live ISO 拉 rootfs 所用的仓库配置由
-  #   elemental-operator 从 public-registry-credential 自动注入（MachineRegistration
-  #   CRD 的 install-registry 字段说明）。这段是现场补丁，让 Live ISO 拉 rootfs 时
-  #   不校验仓库证书（insecure = true）。仓库证书受信任、或确认自动注入能处理自签证书后，删除这段。
+  # 现场补丁（官方 KU 模板没有这段）：仓库 10.243.166.153 是 mirror-registry，HTTPS 443、自签证书。
+  # 这段让 Live ISO 拉 rootfs 时不校验仓库证书（insecure = true），只影响从 ISO 安装这一步，
+  # 主机以后重装（加入集群、升级）不读它。官方说 Live ISO 的仓库配置由 elemental-operator 自动注入，
+  # 是否已能处理自签证书没写；装好后可以找研发确认，确认后删除这段。仓库地址变了要一起改。
   cloud-config:
     name: live-registry
     stages:
