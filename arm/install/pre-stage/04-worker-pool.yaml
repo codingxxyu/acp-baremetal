@@ -1,5 +1,8 @@
 # Worker MachineInventoryPool（ACP 4.5.0）
 #
+# 只有场景 A（cluster/cp-worker，Master + Worker 一起装）用。
+# 场景 B 只装 Master 时不要 apply；以后加 Worker 用 nodes/01-worker-pool.yaml。
+#
 # 字段说明与 apply 前提同 03-cp-pool.yaml。
 # 一台主机只能出现在一个池里；两个节点组不能共用一个池。
 # 池内主机数 ≥ replicas；多出来的是备机，升级时会用同一个池的主机逐台替换节点。

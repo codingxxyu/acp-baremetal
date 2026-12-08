@@ -3,9 +3,11 @@
 # 用途：裸金属升级要求 Worker 一台一台重装，不多占主机：maxSurge 0、maxUnavailable 1。
 #       ac 渲染出来的 MachineDeployment 默认就是这个值；只有第 5 步检查出 UNAVAILABLE 不是 1 时才用这个文件。
 #
-# 用法（global 上，upgrade/ 目录下；MachineDeployment 名是 <集群名>-<computes[].name>）：
+# 只装了 Master、没有 Worker 组的集群用不到这个文件。
+#
+# 用法（global 上，upgrade/ 目录下；每个不合格的 Worker 组执行一次，组名默认是 arm-workloadcluster-worker）：
 #   ac config use-cluster global
-#   ac -n cpaas-system patch machinedeployment arm-workloadcluster-worker --type merge --patch-file 02-machinedeployment-rollout.yaml
+#   ac -n cpaas-system patch machinedeployment <md-name> --type merge --patch-file 02-machinedeployment-rollout.yaml
 #
 # 不用改任何值。
 

@@ -2,6 +2,8 @@
 
 把 `install/` 建好的业务集群 `arm-workloadcluster` 从 4.5.0 升到 4.5.1。**前提：global 已经升到 4.5.1**，业务集群只能升到 global 当前的版本。
 
+只有 3 个 Master（场景 B）和 Master + Worker（场景 A）都按本文升级，区别只在第 5 步。控制平面要 ≥ 3 台，只有 1 个 Master 的集群不能升级。升级后再加 Worker，按 `../nodes/README.md` 做，K8s 版本从控制平面读出来就是 4.5.1 的版本。
+
 升级过程中，主机会被**逐台重装**成 4.5.1 的系统；`/var/cpaas` 和其他数据盘保留，系统盘上其他位置的数据不保证保留。升级不能回滚。
 
 官方文档：https://docs.alauda.io/container_platform/4.5/upgrade/workload/upgrade_workload_cluster.html
@@ -22,7 +24,7 @@ upgrade/
 | `01-image-catalog.yaml` | `<TARGET_K8S_VERSION>`（2 处） | 4.5.1 的 Kubernetes 版本，带前导 `v` | 4.5.1 官方文档 Alauda OS Support Matrix → Version Mapping |
 | | `<TARGET_ETCD_TAG>` | 4.5.1 的 etcd tag | 同上 |
 | | `<TARGET_OS_IMAGE_TAG>` | 4.5.1 KU arm64 OS 归档的文件名去掉 `.tar` | 从 Customer Portal 下载的 OS 归档 |
-| `02-machinedeployment-rollout.yaml` | 不用改 | — | — |
+| `02-machinedeployment-rollout.yaml` | 不用改 | — | 只有 Worker 组检查不通过时才用 |
 | 本文第 2 步命令 | `<os-archive>`、`<TARGET_OS_IMAGE_TAG>`、`<registry-username>` | 4.5.1 OS 归档路径、tag、仓库账号 | 同上 |
 
 4.5.0 的值对照：Kubernetes `v1.36.4-acp.3`，etcd `v3.6.13-acp.5`，OS tag `alaudaos-45.ku.202611121351-0.aarch64`。如果 4.5.1 的 Kubernetes 版本和 4.5.0 一样，先找研发确认 catalog 怎么处理，再继续。
@@ -100,10 +102,14 @@ ac -n cpaas-system get machinedeployment -l cluster.x-k8s.io/cluster-name=arm-wo
   -o custom-columns='NAME:.metadata.name,UNAVAILABLE:.spec.strategy.rollingUpdate.maxUnavailable'
 ```
 
-`replicas` 要 ≥ 3。`UNAVAILABLE` 不是 `1` 时，在本仓库 `upgrade/` 目录下打补丁：
+`replicas` 要 ≥ 3。
+
+只装了 Master 的集群（`install/cluster/cp-only`，还没加 Worker）第二条命令没有输出，跳过下面的补丁。
+
+有 Worker 组时，每个组的 `UNAVAILABLE` 都要是 `1`；不是 `1` 时，在本仓库 `upgrade/` 目录下打补丁（`<md-name>` 换成那个组的名字）：
 
 ```bash
-ac -n cpaas-system patch machinedeployment arm-workloadcluster-worker --type merge --patch-file 02-machinedeployment-rollout.yaml
+ac -n cpaas-system patch machinedeployment <md-name> --type merge --patch-file 02-machinedeployment-rollout.yaml
 ```
 
 ### 6. 检查主机 /persist 空间

@@ -1,0 +1,127 @@
+# 新 Worker 组：BaremetalMachineTemplate + KubeadmConfigTemplate + MachineDeployment
+#
+# 按 ACP 4.5 官方「Manage Nodes on Bare Metal → Adding a Worker Node Group」的模板整理：
+#   https://docs.alauda.io/container_platform/4.5/configure/nodes/alauda_os/bare-metal.html
+#
+# 用法（global 上，nodes/ 目录下；先 apply 01-worker-pool.yaml）：
+#   ac config use-cluster global
+#   ac apply -f 02-worker-group.yaml
+#
+# 要填的占位符（取值命令见 nodes/README.md 第 2 步，都从控制平面 KubeadmControlPlane 读）：
+#   <KUBERNETES_VERSION>     KCP 的 spec.version，例如 4.5.0 集群是 v1.36.4-acp.3，升到 4.5.1 后是 4.5.1 的版本
+#   <SSH_AUTHORIZED_KEY>     KCP 的 spec.kubeadmConfigSpec.users[].sshAuthorizedKeys
+#   <NTP_SERVERS_CONF>       KCP 的 spec.kubeadmConfigSpec.files 里 /etc/chrony.d/ntp-servers.conf 的 content
+#   <REPLICAS>               Worker 数，不超过 01-worker-pool.yaml 里的主机数
+#
+# 组名：这里是 worker。加第二个组时，把所有 arm-workloadcluster-worker 换成 arm-workloadcluster-<新组名>，
+#       包括 pool.name 标签和三个对象的名字；control-plane 是保留名。
+# 不要填 provider 自己设置的字段：hostname、kubeletExtraArgs.provider-id、nodeRegistration.criSocket。
+
+apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
+kind: BaremetalMachineTemplate
+metadata:
+  labels:
+    cluster.x-k8s.io/cluster-name: arm-workloadcluster
+  name: arm-workloadcluster-worker
+  namespace: cpaas-system
+spec:
+  template:
+    spec:
+      # 这个组从哪个池取主机，与 01-worker-pool.yaml 的 metadata.name 一致
+      machineInventoryPoolRef:
+        name: arm-workloadcluster-worker-pool
+---
+apiVersion: bootstrap.cluster.x-k8s.io/v1beta1
+kind: KubeadmConfigTemplate
+metadata:
+  labels:
+    cluster.x-k8s.io/cluster-name: arm-workloadcluster
+  name: arm-workloadcluster-worker-config
+  namespace: cpaas-system
+spec:
+  template:
+    spec:
+      files:
+      # kubelet 配置补丁。K8s 1.35 及以上要有 imagePullCredentialsVerificationPolicy（4.5 是 1.36，要有）；
+      # 和 KCP 里同一路径的文件对一下，有差别以 KCP 为准
+      - content: |
+          {
+            "apiVersion": "kubelet.config.k8s.io/v1beta1",
+            "kind": "KubeletConfiguration",
+            "imagePullCredentialsVerificationPolicy": "NeverVerify",
+            "protectKernelDefaults": true,
+            "staticPodPath": null,
+            "streamingConnectionIdleTimeout": "5m",
+            "tlsCertFile": "/etc/kubernetes/pki/kubelet.crt",
+            "tlsPrivateKeyFile": "/etc/kubernetes/pki/kubelet.key"
+          }
+        owner: root:root
+        path: /etc/kubernetes/patches/kubeletconfiguration0+strategic.json
+        permissions: "0644"
+      # NTP：install-config 写了 cluster.ntpServers 时 KCP 里会有这个文件，照抄过来（owner、permissions 也以 KCP 为准）；
+      # KCP 里没有这个文件就删掉这一项和下面的 preKubeadmCommands
+      - content: |
+          <NTP_SERVERS_CONF>
+        owner: root:root
+        path: /etc/chrony.d/ntp-servers.conf
+        permissions: "0644"
+      preKubeadmCommands:
+      - systemctl restart chronyd.service
+      joinConfiguration:
+        nodeRegistration:
+          kubeletExtraArgs:
+            volume-plugin-dir: /opt/libexec/kubernetes/kubelet-plugins/volume/exec/
+        patches:
+          directory: /etc/kubernetes/patches
+      postKubeadmCommands:
+      - chmod 600 /var/lib/kubelet/config.yaml
+      users:
+      # 节点登录用户 boot，公钥和控制平面一致
+      - name: boot
+        shell: /bin/bash
+        sshAuthorizedKeys:
+        - "<SSH_AUTHORIZED_KEY>"
+        sudo: ALL=(ALL) NOPASSWD:ALL
+---
+apiVersion: cluster.x-k8s.io/v1beta1
+kind: MachineDeployment
+metadata:
+  labels:
+    cluster.x-k8s.io/cluster-name: arm-workloadcluster
+  name: arm-workloadcluster-worker
+  namespace: cpaas-system
+spec:
+  clusterName: arm-workloadcluster
+  # Worker 数，不超过池里的主机数；以后扩缩容改这个值（见 nodes/README.md）
+  replicas: <REPLICAS>
+  selector:
+    matchLabels:
+      cluster.x-k8s.io/cluster-name: arm-workloadcluster
+      pool.name: arm-workloadcluster-worker
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      # 必须是 0：先删旧节点再建新节点，不需要备用主机。不是 0 时平台升级不会开始（不写按 1 算）
+      maxSurge: 0
+      maxUnavailable: 1
+  template:
+    metadata:
+      labels:
+        cluster.x-k8s.io/cluster-name: arm-workloadcluster
+        pool.name: arm-workloadcluster-worker
+    spec:
+      clusterName: arm-workloadcluster
+      # 必须和控制平面当前的 K8s 版本一致；image catalog 里要有这个版本的 key
+      version: <KUBERNETES_VERSION>
+      nodeDrainTimeout: 5m
+      bootstrap:
+        configRef:
+          apiVersion: bootstrap.cluster.x-k8s.io/v1beta1
+          kind: KubeadmConfigTemplate
+          name: arm-workloadcluster-worker-config
+          namespace: cpaas-system
+      infrastructureRef:
+        apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
+        kind: BaremetalMachineTemplate
+        name: arm-workloadcluster-worker
+        namespace: cpaas-system
