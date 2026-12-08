@@ -175,9 +175,19 @@ ac -n cpaas-system get machineinventories.elemental.cattle.io \
 ```bash
 ac -n cpaas-system get machineinventories.elemental.cattle.io <inventory-name> \
   -o jsonpath='{range .status.install.candidates[*]}{.id}{"\t"}{.eligible}{"\t"}{.path}{"\t"}{.sizeBytes}{"\n"}{end}'
+```
 
-ac -n cpaas-system annotate machineinventories.elemental.cattle.io <inventory-name> \
-  baremetal.alauda.io/install-target-device=<disk-id>
+输出示例（四列：磁盘 ID、能否当系统盘、设备路径、字节数）：
+
+```text
+serial:virtio:89411a87-d49c-41c9-9    true    /dev/vda    214748364800
+```
+
+`<disk-id>` 填第一列，整串照抄（含 `serial:` 前缀；virtio 盘的序列号只有 20 个字符，看着像截断是正常的；物理机上常见的是 `wwn:…`、`nvme-eui:…`）。例如（尖括号里的换成自己主机的值，执行时**去掉尖括号**）：
+
+```bash
+ac -n cpaas-system annotate machineinventories.elemental.cattle.io <alaudaos-ku-arm64-21d72441-bba3-4de9-893c-5470039a5d70> \
+  baremetal.alauda.io/install-target-device=<serial:virtio:89411a87-d49c-41c9-9>
 ```
 
 ### 6. 记下 Inventory 名，填进池文件
