@@ -2,7 +2,7 @@
 
 把 `install/` 建好的业务集群 `arm-workloadcluster` 从 4.5.0 升到 4.5.1。**前提：global 已经升到 4.5.1**，业务集群只能升到 global 当前的版本。
 
-只有 3 个 Master（场景 B）和 Master + Worker（场景 A）都按本文升级，区别只在第 5 步。控制平面要 ≥ 3 台，只有 1 个 Master 的集群不能升级。升级后再加 Worker，按 `../nodes/README.md` 做，K8s 版本从控制平面读出来就是 4.5.1 的版本。
+只有 3 个 Master（场景 B）和 Master + Worker（场景 A）都按本文升级，区别只在第 5 步。控制平面要 ≥ 3 台，只有 1 个 Master 的集群不能升级。升级后再加 Worker，按 `../workers/README.md` 做，K8s 版本从控制平面读出来就是 4.5.1 的版本。
 
 升级过程中，主机会被**逐台重装**成 4.5.1 的系统；`/var/cpaas` 和其他数据盘保留，系统盘上其他位置的数据不保证保留。升级不能回滚。
 
@@ -12,19 +12,21 @@
 
 ```text
 upgrade/
-├── README.md                          # 本文件：改哪些参数、按什么顺序执行
-├── 01-image-catalog.yaml              # 第 3 步：加入 4.5.1 的 image catalog key
-└── 02-machinedeployment-rollout.yaml  # 第 5 步：Worker 滚动策略补丁（检查不通过时才用）
+├── README.md                 # 本文件
+├── 03-image-catalog.yaml     # 第 3 步：加入 4.5.1 的 image catalog key
+└── 05-worker-rollout.yaml    # 第 5 步：Worker 滚动策略补丁（检查不通过时才用）
 ```
+
+文件名前面的数字就是下面的步骤号。
 
 ## 要改的文件和参数
 
 | 文件 | 参数 | 改成 | 去哪查 |
 |---|---|---|---|
-| `01-image-catalog.yaml` | `<TARGET_K8S_VERSION>`（2 处） | 4.5.1 的 Kubernetes 版本，带前导 `v` | 4.5.1 官方文档 Alauda OS Support Matrix → Version Mapping |
+| `03-image-catalog.yaml` | `<TARGET_K8S_VERSION>`（2 处） | 4.5.1 的 Kubernetes 版本，带前导 `v` | 4.5.1 官方文档 Alauda OS Support Matrix → Version Mapping |
 | | `<TARGET_ETCD_TAG>` | 4.5.1 的 etcd tag | 同上 |
 | | `<TARGET_OS_IMAGE_TAG>` | 4.5.1 KU arm64 OS 归档的文件名去掉 `.tar` | 从 Customer Portal 下载的 OS 归档 |
-| `02-machinedeployment-rollout.yaml` | 不用改 | — | 只有 Worker 组检查不通过时才用 |
+| `05-worker-rollout.yaml` | 不用改 | — | 只有 Worker 组检查不通过时才用 |
 | 本文第 2 步命令 | `<os-archive>`、`<TARGET_OS_IMAGE_TAG>`、`<registry-username>` | 4.5.1 OS 归档路径、tag、仓库账号 | 同上 |
 
 4.5.0 的值对照：Kubernetes `v1.36.4-acp.3`，etcd `v3.6.13-acp.5`，OS tag `alaudaos-45.ku.202611121351-0.aarch64`。如果 4.5.1 的 Kubernetes 版本和 4.5.0 一样，先找研发确认 catalog 怎么处理，再继续。
@@ -32,7 +34,7 @@ upgrade/
 改完检查没有漏填的占位符（在 `upgrade/` 下执行，应无输出）：
 
 ```bash
-grep -nE '^[^#]*<[A-Z0-9_]+>' 01-image-catalog.yaml
+grep -nE '^[^#]*<[A-Z0-9_]+>' 03-image-catalog.yaml
 ```
 
 ## 步骤
@@ -71,11 +73,11 @@ unset REGISTRY_PASSWORD
 
 ### 3. 加入 4.5.1 的 image catalog key
 
-按上面的参数表改好 `01-image-catalog.yaml`，在本仓库 `upgrade/` 目录下执行：
+按上面的参数表改好 `03-image-catalog.yaml`，在本仓库 `upgrade/` 目录下执行：
 
 ```bash
 ac config use-cluster global
-ac -n cpaas-system patch configmap elemental-image-catalog --type merge --patch-file 01-image-catalog.yaml
+ac -n cpaas-system patch configmap elemental-image-catalog --type merge --patch-file 03-image-catalog.yaml
 ac -n cpaas-system get configmap elemental-image-catalog -o yaml
 ```
 
@@ -104,12 +106,12 @@ ac -n cpaas-system get machinedeployment -l cluster.x-k8s.io/cluster-name=arm-wo
 
 `replicas` 要 ≥ 3。
 
-只装了 Master 的集群（`install/cluster/cp-only`，还没加 Worker）第二条命令没有输出，跳过下面的补丁。
+只装了 Master 的集群（`install/08-cluster-masters-only`，还没加 Worker）第二条命令没有输出，跳过下面的补丁。
 
 有 Worker 组时，每个组的 `UNAVAILABLE` 都要是 `1`；不是 `1` 时，在本仓库 `upgrade/` 目录下打补丁（`<md-name>` 换成那个组的名字）：
 
 ```bash
-ac -n cpaas-system patch machinedeployment <md-name> --type merge --patch-file 02-machinedeployment-rollout.yaml
+ac -n cpaas-system patch machinedeployment <md-name> --type merge --patch-file 05-worker-rollout.yaml
 ```
 
 ### 6. 检查主机 /persist 空间

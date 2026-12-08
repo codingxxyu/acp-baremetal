@@ -1,1 +1,4 @@
 .DS_Store
+# ac 生成的目录：manifests/ 里有集群加密密钥，logs/ 是执行日志，不进仓库
+manifests/
+logs/

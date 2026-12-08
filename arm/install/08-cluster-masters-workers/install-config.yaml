@@ -1,12 +1,12 @@
-# install-config.yaml —— 场景 B：只装 3 个 Master，没有 Worker
+# install-config.yaml —— 场景 A：3 个 Master + 3 个 Worker 一起装
 #
-# 用法（在 install/ 目录下）：ac adm alpha cluster create --dir cluster/cp-only --provider baremetal
-# 只需要先 apply pre-stage/03-cp-pool.yaml，不建 Worker 池。
-# Master + Worker 一起装用 ../cp-worker/install-config.yaml。
+# 用法（在 install/ 目录下）：ac adm alpha cluster create --dir 08-cluster-masters-workers --provider baremetal
+# 需要先 apply 07-cp-pool.yaml 和 07-worker-pool.yaml。
+# 只装 Master 用 ../08-cluster-masters-only/install-config.yaml。
 #
 # ⚠️ 字段来源说明
 #   本文件基于 ACP 4.5.0 官方文档「在裸金属上创建集群」整理，顶层为 cluster /
-#   controlPlane / computes 三个块（computes 可选，本文件不写）。官方确认的约束：
+#   controlPlane / computes 三个块。官方确认的约束：
 #     - 集群名在 cluster.clusterName（不是顶层 name）；
 #     - 网络在 cluster.network.podCIDR / serviceCIDR / kubeOVN.joinCIDR（不是 clusterNetwork.pods.cidrBlocks）；
 #     - 控制平面 LB 在 cluster.network.loadBalancer（type / address / port，internal 时才填 vrid）；
@@ -15,10 +15,10 @@
 #       network/disks/hosts、provider.baremetal、credentialRef）会报字段名错误；
 #     - 主机规格/网络/磁盘由主机本身决定，不在本文件指定；
 #     - 不写 Kubernetes 版本：新集群使用 global 集群的版本（4.5.0 为 v1.36.4-acp.3）；
-#     - 集群建好后不要改本文件再 create；扩缩 Worker 见 nodes/README.md。
-#   强烈建议先执行 `ac adm alpha cluster manifests --dir cluster/cp-only --provider baremetal`
+#     - 集群建好后不要改本文件再 create；扩缩 Worker 见 workers/README.md。
+#   强烈建议先执行 `ac adm alpha cluster manifests --dir 08-cluster-masters-workers --provider baremetal`
 #   渲染一遍，核对生成的 CAPI 资源后再正式 create。
-#   ac 会在本目录（cluster/cp-only/）写 manifests/ 和 logs/ac.log：manifests/ 不要手改，也不要删
+#   ac 会在本目录（08-cluster-masters-workers/）写 manifests/ 和 logs/ac.log：manifests/ 不要手改，也不要删
 #   （生成的加密密钥只存在 manifests/ 里，除非设置了 cluster.encryptionProviderConfig）。
 #
 # 本文件不含 <...> 占位符时才能用于 create。
@@ -49,8 +49,14 @@ cluster:
 controlPlane:
   replicas: 3
   baremetal:
-    # 必填，对应 pre-stage/03-cp-pool.yaml 的池名
+    # 必填，对应 07-cp-pool.yaml 的池名
     machineInventoryPool: arm-workloadcluster-control-plane-pool
 
-# 不写 computes：集群只有这 3 个控制平面节点（官方：computes 可选，不写时集群只跑在控制平面节点上）。
-# 以后要加 Worker：按 nodes/README.md 新建 Worker 组。不要在这里补 computes 再 create。
+computes:
+  # Worker 节点组，可写多个；name 在各组间唯一，control-plane 是保留名
+  # 每个组一个独立的池；池内主机数 ≥ replicas
+  - name: worker
+    replicas: 3
+    baremetal:
+      # 必填，对应 07-worker-pool.yaml 的池名
+      machineInventoryPool: arm-workloadcluster-worker-pool

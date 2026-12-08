@@ -5,7 +5,7 @@
 #
 # 用法（global 上，install/ 目录下）：
 #   ac config use-cluster global
-#   ac -n cpaas-system patch configmap elemental-image-catalog --type merge --patch-file pre-stage/01-image-catalog.yaml
+#   ac -n cpaas-system patch configmap elemental-image-catalog --type merge --patch-file 03-image-catalog.yaml
 #
 # 这是 merge 补丁：只加下面两个 key，ConfigMap 里已有的 key 原样保留。
 # 不要用 ac apply / replace，也不要删已有的 key（global 主机、其他集群、以后替换节点都要用）。
@@ -13,7 +13,7 @@
 data:
   # OS 镜像 key，格式 <k8s 版本>_<架构>_<OS ID>
   #   k8s 版本：ACP 4.5.0 对应 v1.36.4-acp.3（官方 Version Mapping），前导 v 不能丢
-  #   架构：arm64；OS ID：alaudaos.k.25（与 02-registration-seedimage.yaml 的 os.baremetal.alauda.io/id 一致）
+  #   架构：arm64；OS ID：alaudaos.k.25（与 04-registration-seedimage.yaml 的 os.baremetal.alauda.io/id 一致）
   # 值：项目/镜像:tag，不写仓库地址（provider 用集群的仓库）；必须是 kubeos-rootfs，不能写 kubeos-iso
   v1.36.4-acp.3_arm64_alaudaos.k.25: tkestack/kubeos-rootfs:alaudaos-45.ku.202611121351-0.aarch64
 

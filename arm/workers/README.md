@@ -2,13 +2,13 @@
 
 集群 `arm-workloadcluster` 建好以后的节点操作。集群建好后**不要**改 `install-config.yaml` 再 `create`，节点变化都按本文改集群对象。
 
-官方文档：https://docs.alauda.io/container_platform/4.5/configure/nodes/alauda_os/bare-metal.html
+官方文档：https://docs.alauda.io/container_platform/4.5/configure/workers/alauda_os/bare-metal.html
 
 ## 先选场景
 
 | 场景 | 什么情况 | 做哪几步 |
 |---|---|---|
-| **C. 加第一个 Worker 组** | 集群按 `install/cluster/cp-only` 装的，只有 Master | 第 1、2、3、4 步 |
+| **C. 加第一个 Worker 组** | 集群按 `install/08-cluster-masters-only` 装的，只有 Master | 第 1、2、3、4 步 |
 | **D. 再加一个 Worker 组** | 已经有 Worker 组，要加一组不同的主机（如不同型号） | 第 1、2、3、4 步，组名换掉（见参数表） |
 | **E. 扩容已有 Worker 组** | 已有 Worker 组，加几台 | 第 1、5 步 |
 | **F. 缩容 Worker 组** | 减几台 | 第 6 步 |
@@ -23,28 +23,30 @@ ac -n cpaas-system get machinedeployment -l cluster.x-k8s.io/cluster-name=arm-wo
 ## 文件
 
 ```text
-nodes/
+workers/
 ├── README.md               # 本文件
-├── 01-worker-pool.yaml     # 场景 C/D：新 Worker 组的主机池
-└── 02-worker-group.yaml    # 场景 C/D：BaremetalMachineTemplate + KubeadmConfigTemplate + MachineDeployment
+├── 03-worker-pool.yaml     # 第 3 步（场景 C/D）：新 Worker 组的主机池
+└── 04-worker-group.yaml    # 第 4 步（场景 C/D）：BaremetalMachineTemplate + KubeadmConfigTemplate + MachineDeployment
 ```
+
+文件名前面的数字就是下面的步骤号。
 
 ## 要改的文件和参数
 
 | 文件 | 参数 | 改成 | 去哪查 |
 |---|---|---|---|
-| `01-worker-pool.yaml` | `machineInventories[].name` | `<WORKER_INVENTORY_n>` 换成主机的 Inventory 名，几台写几项 | 第 1 步 |
+| `03-worker-pool.yaml` | `machineInventories[].name` | `<WORKER_INVENTORY_n>` 换成主机的 Inventory 名，几台写几项 | 第 1 步 |
 | | `machineInventories[].hostname` | 节点名，可改 | — |
-| `02-worker-group.yaml` | `<KUBERNETES_VERSION>` | 控制平面当前的 K8s 版本 | 第 2 步 |
+| `04-worker-group.yaml` | `<KUBERNETES_VERSION>` | 控制平面当前的 K8s 版本 | 第 2 步 |
 | | `<SSH_AUTHORIZED_KEY>` | 节点 SSH 公钥 | 第 2 步 |
 | | `<NTP_SERVERS_CONF>` | NTP 配置文件内容 | 第 2 步；KCP 里没有这个文件就删掉这一项和 `preKubeadmCommands` |
 | | `<REPLICAS>` | Worker 数，不超过池里主机数 | — |
 | 两个文件（只有场景 D） | 组名 `worker` | 新组名，如 `worker-gpu`：所有 `arm-workloadcluster-worker` 换成 `arm-workloadcluster-worker-gpu`（池名、三个对象名、`pool.name` 标签） | — |
 
-改完检查没有漏填（在 `nodes/` 下执行，应无输出）：
+改完检查没有漏填（在 `workers/` 下执行，应无输出）：
 
 ```bash
-grep -nE '^[^#]*<[A-Z0-9_]+>' 01-worker-pool.yaml 02-worker-group.yaml
+grep -nE '^[^#]*<[A-Z0-9_]+>' 03-worker-pool.yaml 04-worker-group.yaml
 ```
 
 ## 步骤
@@ -61,7 +63,7 @@ ac -n cpaas-system get machineinventories.elemental.cattle.io \
   -o custom-columns='NAME:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status,PHASE:.status.install.phase,ARCH:.metadata.labels.os\.baremetal\.alauda\.io/arch,OS:.metadata.labels.os\.baremetal\.alauda\.io/id,POOL:.metadata.annotations.baremetal\.alauda\.io/pool'
 ```
 
-可用主机：`READY=True`、`PHASE=Installed`、`POOL=<none>`、`ARCH=arm64`、`OS=alaudaos.k.25`。场景 C/D 把 `NAME` 填进 `01-worker-pool.yaml`；场景 E 记下来，第 5 步用。
+可用主机：`READY=True`、`PHASE=Installed`、`POOL=<none>`、`ARCH=arm64`、`OS=alaudaos.k.25`。场景 C/D 把 `NAME` 填进 `03-worker-pool.yaml`；场景 E 记下来，第 5 步用。
 
 ### 2. 从控制平面读取版本、公钥和 NTP 配置
 
@@ -92,7 +94,7 @@ ac -n cpaas-system get kubeadmconfigtemplate <上一条输出的第二行> -o ya
 ### 3. 创建 Worker 池
 
 ```bash
-ac apply -f 01-worker-pool.yaml
+ac apply -f 03-worker-pool.yaml
 ac -n cpaas-system get machineinventorypools.infrastructure.cluster.x-k8s.io arm-workloadcluster-worker-pool \
   -o custom-columns='NAME:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status,TOTAL:.status.total,AVAILABLE:.status.available'
 ```
@@ -102,7 +104,7 @@ ac -n cpaas-system get machineinventorypools.infrastructure.cluster.x-k8s.io arm
 ### 4. 创建 Worker 组
 
 ```bash
-ac apply -f 02-worker-group.yaml
+ac apply -f 04-worker-group.yaml
 ac -n cpaas-system get machines.cluster.x-k8s.io -l cluster.x-k8s.io/deployment-name=arm-workloadcluster-worker
 ac -n cpaas-system get baremetalmachines.infrastructure.cluster.x-k8s.io -w
 ```
@@ -129,7 +131,7 @@ ac -n cpaas-system patch machinedeployment arm-workloadcluster-worker \
 ac -n cpaas-system get baremetalmachines.infrastructure.cluster.x-k8s.io -w
 ```
 
-如果 `01-worker-pool.yaml` 是你维护的池文件，也可以把新主机加进文件后重新 `ac apply`。
+如果 `03-worker-pool.yaml` 是你维护的池文件，也可以把新主机加进文件后重新 `ac apply`。
 
 ### 6. 缩容 Worker 组
 

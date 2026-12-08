@@ -7,7 +7,7 @@
 #
 # 用法（global 上，upgrade/ 目录下；每个不合格的 Worker 组执行一次，组名默认是 arm-workloadcluster-worker）：
 #   ac config use-cluster global
-#   ac -n cpaas-system patch machinedeployment <md-name> --type merge --patch-file 02-machinedeployment-rollout.yaml
+#   ac -n cpaas-system patch machinedeployment <md-name> --type merge --patch-file 05-worker-rollout.yaml
 #
 # 不用改任何值。
 

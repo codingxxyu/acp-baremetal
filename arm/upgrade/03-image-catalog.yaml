@@ -5,7 +5,7 @@
 #
 # 用法（global 上，upgrade/ 目录下）：
 #   ac config use-cluster global
-#   ac -n cpaas-system patch configmap elemental-image-catalog --type merge --patch-file 01-image-catalog.yaml
+#   ac -n cpaas-system patch configmap elemental-image-catalog --type merge --patch-file 03-image-catalog.yaml
 #
 # 这是 merge 补丁：只加下面两个 key，4.5.0 的 key 和其他已有 key 原样保留，不要删。
 # 这个补丁会在 global 上生成一个 ResourcePatch，不要删它。

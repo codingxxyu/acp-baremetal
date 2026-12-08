@@ -1,21 +1,21 @@
 # 新 Worker 组的 MachineInventoryPool（集群建好之后加 Worker 用）
 #
-# 场景 C：集群按 install/cluster/cp-only 只装了 Master，现在加第一个 Worker 组（组名 worker）。
+# 场景 C：集群按 install/08-cluster-masters-only 只装了 Master，现在加第一个 Worker 组（组名 worker）。
 # 场景 D：再加一个 Worker 组：把下面的 worker 换成新组名（如 worker-gpu），池名跟着改。
 #
-# 用法（global 上，nodes/ 目录下）：
+# 用法（global 上，workers/ 目录下）：
 #   ac config use-cluster global
-#   ac apply -f 01-worker-pool.yaml
+#   ac apply -f 03-worker-pool.yaml
 #
 # 要求：
 #   - 主机必须已注册、READY=True、PHASE=Installed、POOL=<none>（见 install/README.md 第 5、6 步，同一个 ISO）。
 #   - 一台主机只能在一个池里；每个 Worker 组一个独立的池，不能和其他组共用。
-#   - 池内主机数 ≥ 02-worker-group.yaml 里的 replicas。
+#   - 池内主机数 ≥ 04-worker-group.yaml 里的 replicas。
 
 apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
 kind: MachineInventoryPool
 metadata:
-  # 池名：<集群名>-<组名>-pool，要和 02-worker-group.yaml 的 machineInventoryPoolRef.name 一致
+  # 池名：<集群名>-<组名>-pool，要和 04-worker-group.yaml 的 machineInventoryPoolRef.name 一致
   name: arm-workloadcluster-worker-pool
   namespace: cpaas-system
 spec:

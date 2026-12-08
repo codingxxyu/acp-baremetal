@@ -1,17 +1,17 @@
 # 新 Worker 组：BaremetalMachineTemplate + KubeadmConfigTemplate + MachineDeployment
 #
 # 按 ACP 4.5 官方「Manage Nodes on Bare Metal → Adding a Worker Node Group」的模板整理：
-#   https://docs.alauda.io/container_platform/4.5/configure/nodes/alauda_os/bare-metal.html
+#   https://docs.alauda.io/container_platform/4.5/configure/workers/alauda_os/bare-metal.html
 #
-# 用法（global 上，nodes/ 目录下；先 apply 01-worker-pool.yaml）：
+# 用法（global 上，workers/ 目录下；先 apply 03-worker-pool.yaml）：
 #   ac config use-cluster global
-#   ac apply -f 02-worker-group.yaml
+#   ac apply -f 04-worker-group.yaml
 #
-# 要填的占位符（取值命令见 nodes/README.md 第 2 步，都从控制平面 KubeadmControlPlane 读）：
+# 要填的占位符（取值命令见 workers/README.md 第 2 步，都从控制平面 KubeadmControlPlane 读）：
 #   <KUBERNETES_VERSION>     KCP 的 spec.version，例如 4.5.0 集群是 v1.36.4-acp.3，升到 4.5.1 后是 4.5.1 的版本
 #   <SSH_AUTHORIZED_KEY>     KCP 的 spec.kubeadmConfigSpec.users[].sshAuthorizedKeys
 #   <NTP_SERVERS_CONF>       KCP 的 spec.kubeadmConfigSpec.files 里 /etc/chrony.d/ntp-servers.conf 的 content
-#   <REPLICAS>               Worker 数，不超过 01-worker-pool.yaml 里的主机数
+#   <REPLICAS>               Worker 数，不超过 03-worker-pool.yaml 里的主机数
 #
 # 组名：这里是 worker。加第二个组时，把所有 arm-workloadcluster-worker 换成 arm-workloadcluster-<新组名>，
 #       包括 pool.name 标签和三个对象的名字；control-plane 是保留名。
@@ -27,7 +27,7 @@ metadata:
 spec:
   template:
     spec:
-      # 这个组从哪个池取主机，与 01-worker-pool.yaml 的 metadata.name 一致
+      # 这个组从哪个池取主机，与 03-worker-pool.yaml 的 metadata.name 一致
       machineInventoryPoolRef:
         name: arm-workloadcluster-worker-pool
 ---
@@ -92,7 +92,7 @@ metadata:
   namespace: cpaas-system
 spec:
   clusterName: arm-workloadcluster
-  # Worker 数，不超过池里的主机数；以后扩缩容改这个值（见 nodes/README.md）
+  # Worker 数，不超过池里的主机数；以后扩缩容改这个值（见 workers/README.md）
   replicas: <REPLICAS>
   selector:
     matchLabels:
