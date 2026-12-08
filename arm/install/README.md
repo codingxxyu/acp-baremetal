@@ -154,9 +154,10 @@ ac apply -f 04-registration-seedimage.yaml
 
 把 ISO 挂到每台主机，从光驱启动。主机会自动注册，然后停下来等你选盘。
 
-Live ISO 拿不到 DHCP 地址时，在主机控制台配静态地址：
+Live ISO 拿不到 DHCP 地址时，在主机控制台配静态地址。控制台登录 Live ISO 的账号是 `root`，密码 `elemental`（只用于 Live ISO；装好后的系统用 `boot` 用户和 SSH 公钥登录）：
 
 ```bash
+nmcli connection show                    # 看网卡连接名，默认是 "Wired connection 1"
 nmcli connection modify "Wired connection 1" ipv4.method manual \
   ipv4.addresses <host-ip>/<prefix-length> ipv4.gateway <gateway-ip> ipv4.dns <dns-ip> ipv4.ignore-auto-dns yes
 nmcli connection up "Wired connection 1"
