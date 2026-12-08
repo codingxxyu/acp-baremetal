@@ -65,8 +65,8 @@ for repo in kubeos-rootfs kubeos-iso; do
     "10.243.166.153/tkestack/${repo}:<TARGET_OS_IMAGE_TAG>" \
     --ref "${repo}:<TARGET_OS_IMAGE_TAG>" \
     -u "<registry-username>" -p "${REGISTRY_PASSWORD}"
-  curl -sS -u "<registry-username>:${REGISTRY_PASSWORD}" \
-    "http://10.243.166.153/v2/tkestack/${repo}/tags/list"; echo
+  curl -sSk -u "<registry-username>:${REGISTRY_PASSWORD}" \
+    "https://10.243.166.153/v2/tkestack/${repo}/tags/list"; echo
 done
 unset REGISTRY_PASSWORD
 ```
