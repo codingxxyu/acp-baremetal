@@ -73,6 +73,34 @@ ac login https://<platform-address> --name <session-name>
 ac config use-cluster global
 ```
 
+- **集群插件**：global 用 `setup.sh` 装的（不是 `ac` 在裸金属上装的），要自己装两个插件：**Alauda Container Platform Cluster Bootstrap Provider**、**Alauda Container Platform Infrastructure Provider for Bare Metal**。先查有没有装：
+
+```bash
+ac get moduleinfo -l 'cpaas.io/module-name in (cluster-api-provider-kubeadm,cluster-api-provider-baremetal)' \
+  -o custom-columns='MODULE:.metadata.labels.cpaas\.io/module-name,VERSION:.status.version,PHASE:.status.phase'
+```
+
+两个都是 `Running` 就跳过。没有的话，从 Customer Portal 的 ACP Common Aligned Extensions 下载这两个包，推到平台，再在 Web 控制台 **Marketplace → Cluster Plugins** 里给 global 安装：
+
+```bash
+read -rsp 'Platform password: ' PLATFORM_PASSWORD; echo
+read -rsp 'Registry password: ' REGISTRY_PASSWORD; echo
+violet push <packages-dir> \
+  --platform-address "https://<platform-address>" \
+  --platform-username "<platform-username>" --platform-password "${PLATFORM_PASSWORD}" \
+  --dest-repo "10.243.166.153" \
+  --username "<registry-username>" --password "${REGISTRY_PASSWORD}"
+unset PLATFORM_PASSWORD REGISTRY_PASSWORD
+```
+
+装好后 `elemental-operator` 要起来：
+
+```bash
+ac -n cpaas-system get pods | grep -E 'elemental|baremetal'
+```
+
+`elemental-operator` 起不来、日志报 `references non-existent secret key: ca.crt`：平台访问地址用的是自己的证书，按官方文档 [Prerequisites → Platform Certificate](https://docs.alauda.io/container_platform/4.5/workload_clusters/alauda_os/bare-metal/prerequisites.html) 给插件的 ModuleInfo 加 `elemental.tls.caCertSecretKey: tls.crt`。
+
 ### 2. 推送 OS 镜像
 
 在一台 Linux 机器上，ACP 4.5.0 Core Package 解压后的 `installer/` 目录下执行。`<host-arch>` 是这台机器的架构（`amd64` 或 `arm64`）：
