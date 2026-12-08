@@ -36,9 +36,9 @@ install/
 | 文件 | 参数 | 现在的值 | 说明 |
 |---|---|---|---|
 | `03-image-catalog.yaml` | 两个 key 和值 | 4.5.0 + KU arm64 的值 | 已按 4.5.0 填好，一般不改 |
-| `04-registration-seedimage.yaml` | `system-uri` | `10.243.166.36/tkestack/kubeos-rootfs:<tag>` | 仓库地址 + rootfs 镜像，tag 与第 2 步推送的一致 |
-| | `SeedImage.spec.baseImage` | `10.243.166.36/tkestack/kubeos-iso:<tag>` | 仓库地址 + ISO 镜像，与 `system-uri` 同一个 tag |
-| | `cloud-config` 里的 `location` | `10.243.166.36` | 现场 HTTP 仓库补丁，仓库地址变了才改 |
+| `04-registration-seedimage.yaml` | `system-uri` | `10.243.166.153/tkestack/kubeos-rootfs:<tag>` | 仓库地址 + rootfs 镜像，tag 与第 2 步推送的一致 |
+| | `SeedImage.spec.baseImage` | `10.243.166.153/tkestack/kubeos-iso:<tag>` | 仓库地址 + ISO 镜像，与 `system-uri` 同一个 tag |
+| | `cloud-config` 里的 `location` | `10.243.166.153` | 现场 HTTP 仓库补丁，仓库地址变了才改 |
 | `07-cp-pool.yaml` | `machineInventories[].name` | `<CP_INVENTORY_1/2/3>` | **第 6 步后填**，Inventory 的准确名字 |
 | | `machineInventories[].hostname` | `arm-workloadcluster-cp01/02/03` | 节点名，可改 |
 | `07-worker-pool.yaml`（场景 A） | `machineInventories[].name` | `<WORKER_INVENTORY_1/2/3>` | **第 6 步后填** |
@@ -46,7 +46,7 @@ install/
 | `08-cluster-*/install-config.yaml` | `cluster.sshKeys` | `<SSH_AUTHORIZED_KEY>` | 节点 `boot` 用户的 SSH 公钥 |
 | | `cluster.ntpServers` | `<NTP_SERVER>` | 现场 NTP 服务器 |
 | | `cluster.network.podCIDR` / `serviceCIDR` / `kubeOVN.joinCIDR` | `100.150.0.0/16` / `100.151.0.0/16` / `100.64.0.0/16` | 三者不能重叠，也不能和 global、其他集群、主机网络重叠 |
-| | `cluster.network.loadBalancer.address` / `port` | `10.243.166.55` / `6443` | 外部 LB 的 VIP |
+| | `cluster.network.loadBalancer.address` / `port` | `10.243.166.153` / `6443` | 外部 LB 的 VIP |
 | | `controlPlane.replicas` | `3` | 不超过 CP 池里的主机数 |
 | | `computes[].replicas`（只有场景 A） | `3` | 不超过 Worker 池里的主机数 |
 
@@ -63,8 +63,8 @@ grep -nE '<[A-Z0-9_]+>' 07-worker-pool.yaml     # 只有场景 A
 
 ### 1. 准备环境
 
-- **外部 LB**：VIP `10.243.166.55` 把 `6443` 和 `11780` 两个端口四层 TCP 透传到 3 台控制平面节点，健康检查用 `https://<节点 IP>:6443/healthz`。
-- **网络放通**：主机 → 平台访问地址 443；主机 → 仓库 `10.243.166.36:80`；节点 → VIP 6443；global → VIP 6443、11780；DNS 53；NTP 123。
+- **外部 LB**：VIP `10.243.166.153` 把 `6443` 和 `11780` 两个端口四层 TCP 透传到 3 台控制平面节点，健康检查用 `https://<节点 IP>:6443/healthz`。
+- **网络放通**：主机 → 平台访问地址 443；主机 → 仓库 `10.243.166.153:80`；节点 → VIP 6443；global → VIP 6443、11780；DNS 53；NTP 123。
 - **主机**：UEFI 启动、有 SMBIOS；在 BIOS/BMC 里把时间设准（误差 ≤ 10 秒）；清掉系统盘上的旧系统。
 - **登录**：在执行命令的机器上用平台管理员登录。
 
@@ -81,11 +81,11 @@ ac config use-cluster global
 read -rsp 'Registry password: ' REGISTRY_PASSWORD; echo
 for repo in kubeos-iso kubeos-rootfs; do
   res/<host-arch>/packtool image push <OS 归档.tar> \
-    "10.243.166.36/tkestack/${repo}:alaudaos-45.ku.202611121351-0.aarch64" \
+    "10.243.166.153/tkestack/${repo}:alaudaos-45.ku.202611121351-0.aarch64" \
     --ref "${repo}:alaudaos-45.ku.202611121351-0.aarch64" \
     -u "<registry-username>" -p "${REGISTRY_PASSWORD}"
   curl -sS -u "<registry-username>:${REGISTRY_PASSWORD}" \
-    "http://10.243.166.36/v2/tkestack/${repo}/tags/list"; echo
+    "http://10.243.166.153/v2/tkestack/${repo}/tags/list"; echo
 done
 unset REGISTRY_PASSWORD
 ```

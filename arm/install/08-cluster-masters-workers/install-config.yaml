@@ -42,7 +42,7 @@ cluster:
       joinCIDR: "100.64.0.0/16"       # Kube-OVN Join CIDR，须与 Global/其他集群/物理网不冲突
     loadBalancer:
       type: external                  # external=外部 LB；internal=自建 VRRP VIP
-      address: "10.243.166.55"        # IPv4；不能是节点地址；不能在 Pod/Service/Join CIDR 内
+      address: "10.243.166.153"       # IPv4；不能是节点地址；不能在 Pod/Service/Join CIDR 内
       port: 6443                      # 默认 6443
       # vrid: 10                      # 仅 type: internal 时必填（1–255，控制平面 L2 域内唯一）；external 请删除
 

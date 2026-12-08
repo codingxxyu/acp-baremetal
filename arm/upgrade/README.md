@@ -62,11 +62,11 @@ ac config use-cluster global
 read -rsp 'Registry password: ' REGISTRY_PASSWORD; echo
 for repo in kubeos-rootfs kubeos-iso; do
   res/<host-arch>/packtool image push <os-archive> \
-    "10.243.166.36/tkestack/${repo}:<TARGET_OS_IMAGE_TAG>" \
+    "10.243.166.153/tkestack/${repo}:<TARGET_OS_IMAGE_TAG>" \
     --ref "${repo}:<TARGET_OS_IMAGE_TAG>" \
     -u "<registry-username>" -p "${REGISTRY_PASSWORD}"
   curl -sS -u "<registry-username>:${REGISTRY_PASSWORD}" \
-    "http://10.243.166.36/v2/tkestack/${repo}/tags/list"; echo
+    "http://10.243.166.153/v2/tkestack/${repo}/tags/list"; echo
 done
 unset REGISTRY_PASSWORD
 ```

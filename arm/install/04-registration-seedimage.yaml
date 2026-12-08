@@ -39,7 +39,7 @@ spec:
         eject-cd: true
         reboot: true
         # Alauda OS KU 必填：要安装的 rootfs 镜像（与 catalog 中的镜像同一归档、同一 tag）
-        system-uri: 10.243.166.36/tkestack/kubeos-rootfs:alaudaos-45.ku.202611121351-0.aarch64
+        system-uri: 10.243.166.153/tkestack/kubeos-rootfs:alaudaos-45.ku.202611121351-0.aarch64
       registration:
         # 有可用的硬件 TPM 就用，没有就用模拟 TPM（不能再同时写 emulate-tpm: true）
         tpm-mode: auto
@@ -55,7 +55,7 @@ metadata:
 spec:
   type: iso
   # 构建 Live ISO 的镜像，只能是 kubeos-iso，不能填 rootfs
-  baseImage: 10.243.166.36/tkestack/kubeos-iso:alaudaos-45.ku.202611121351-0.aarch64
+  baseImage: 10.243.166.153/tkestack/kubeos-iso:alaudaos-45.ku.202611121351-0.aarch64
   registrationRef:
     apiVersion: elemental.cattle.io/v1beta1
     kind: MachineRegistration
@@ -78,5 +78,5 @@ spec:
               permissions: 0644
               content: |
                 [[registry]]
-                location = "10.243.166.36"
+                location = "10.243.166.153"
                 insecure = true
