@@ -23,13 +23,13 @@ upgrade/
 
 | 文件 | 参数 | 改成 | 去哪查 |
 |---|---|---|---|
-| `03-image-catalog.yaml` | `<TARGET_K8S_VERSION>`（2 处） | 4.5.1 的 Kubernetes 版本，带前导 `v` | 4.5.1 官方文档 Alauda OS Support Matrix → Version Mapping |
-| | `<TARGET_ETCD_TAG>` | 4.5.1 的 etcd tag | 同上 |
+| `03-image-catalog.yaml` | Kubernetes 版本（2 处） | 已填 `v1.36.4-acp.4`，不用改 | — |
+| | `<TARGET_ETCD_TAG>` | 4.5.1 的 etcd tag | 4.5.1 官方文档 Alauda OS Support Matrix → Version Mapping |
 | | `<TARGET_OS_IMAGE_TAG>` | 4.5.1 KU arm64 OS 归档的文件名去掉 `.tar` | 从 Customer Portal 下载的 OS 归档 |
 | `05-worker-rollout.yaml` | 不用改 | — | 只有 Worker 组检查不通过时才用 |
-| 本文第 2 步命令 | `<os-archive>`、`<TARGET_OS_IMAGE_TAG>`、`<registry-username>` | 4.5.1 OS 归档路径、tag、仓库账号 | 同上 |
+| 本文第 2 步命令 | `<os-archive>`、`<TARGET_OS_IMAGE_TAG>`、`<registry-username>` | 4.5.1 OS 归档路径、tag、仓库账号 | 从 Customer Portal 下载的 OS 归档 |
 
-4.5.0 的值对照：Kubernetes `v1.36.4-acp.3`，etcd `v3.6.13-acp.5`，OS tag `alaudaos-45.ku.202611121351-0.aarch64`。如果 4.5.1 的 Kubernetes 版本和 4.5.0 一样，先找研发确认 catalog 怎么处理，再继续。
+4.5.0 → 4.5.1 对照：Kubernetes `v1.36.4-acp.3` → `v1.36.4-acp.4`；etcd `v3.6.13-acp.5` → 待填；OS tag `alaudaos-45.ku.202611121351-0.aarch64` → 待填。两个版本的 K8s 不同，4.5.1 的 catalog key 不会和 4.5.0 的撞上。
 
 改完检查没有漏填的占位符（在 `upgrade/` 下执行，应无输出）：
 
