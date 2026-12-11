@@ -10,7 +10,8 @@
 # 要填的占位符（取值命令见 workers/README.md 第 2 步，都从控制平面 KubeadmControlPlane 读）：
 #   <KUBERNETES_VERSION>     KCP 的 spec.version，例如 4.5.0 集群是 v1.36.4-acp.3，升到 4.5.1 后是 4.5.1 的版本
 #   <SSH_AUTHORIZED_KEY>     KCP 的 spec.kubeadmConfigSpec.users[].sshAuthorizedKeys
-#   <NTP_SERVERS_CONF>       KCP 的 spec.kubeadmConfigSpec.files 里 /etc/chrony.d/ntp-servers.conf 的 content
+#   <NTP_SERVERS_CONF>       KCP 的 spec.kubeadmConfigSpec.files 里 /etc/chrony.d/ntp-servers.conf 的 content；
+#                            KCP 里没有这个文件就填 server 10.243.132.38 iburst（现场 NTP）
 #   <REPLICAS>               Worker 数，不超过 03-worker-pool.yaml 里的主机数
 #
 # 组名：这里是 worker。加第二个组时，把所有 arm-workloadcluster-worker 换成 arm-workloadcluster-<新组名>，
@@ -59,7 +60,7 @@ spec:
         path: /etc/kubernetes/patches/kubeletconfiguration0+strategic.json
         permissions: "0644"
       # NTP：install-config 写了 cluster.ntpServers 时 KCP 里会有这个文件，照抄过来（owner、permissions 也以 KCP 为准）；
-      # KCP 里没有这个文件就删掉这一项和下面的 preKubeadmCommands
+      # KCP 里没有这个文件（安装时 ntpServers: []）就填 server 10.243.132.38 iburst（现场 NTP），这一项和 preKubeadmCommands 都保留
       - content: |
           <NTP_SERVERS_CONF>
         owner: root:root

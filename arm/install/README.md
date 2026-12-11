@@ -44,7 +44,7 @@ install/
 | `07-worker-pool.yaml`（场景 A） | `machineInventories[].name` | `<WORKER_INVENTORY_1/2/3>` | **第 6 步后填** |
 | | `machineInventories[].hostname` | `arm-workloadcluster-worker01/02/03` | 节点名，可改 |
 | `08-cluster-*/install-config.yaml` | `cluster.sshKeys` | `<SSH_AUTHORIZED_KEY>` | 节点 `boot` 用户的 SSH 公钥 |
-| | `cluster.ntpServers` | `<NTP_SERVER>` | 现场 NTP 服务器的 IP 或域名；没有就写 `ntpServers: []` |
+| | `cluster.ntpServers` | `10.243.132.38` | 现场 NTP 服务器；换环境改成新的地址，没有就写 `ntpServers: []`（时间只能靠 BIOS 和第 10 步手动配） |
 | | `cluster.network.podCIDR` / `serviceCIDR` / `kubeOVN.joinCIDR` | `100.150.0.0/16` / `100.151.0.0/16` / `100.64.0.0/16` | 三者不能重叠，也不能和 global、其他集群、主机网络重叠 |
 | | `cluster.network.loadBalancer.address` / `port` | `10.243.166.153` / `6443` | 外部 LB 的 VIP |
 | | `controlPlane.replicas` | `3` | 不超过 CP 池里的主机数 |
@@ -64,7 +64,7 @@ grep -nE '<[A-Z0-9_]+>' 07-worker-pool.yaml     # 只有场景 A
 ### 1. 准备环境
 
 - **外部 LB**：VIP `10.243.166.153` 把 `6443` 和 `11780` 两个端口四层 TCP 透传到 3 台控制平面节点，健康检查用 `https://<节点 IP>:6443/healthz`。
-- **网络放通**：主机 → 平台访问地址 443；主机和 global → 仓库 `10.243.166.153:443`；节点 → VIP 6443；global → VIP 6443、11780；DNS 53；NTP 123。
+- **网络放通**：主机 → 平台访问地址 443；主机和 global → 仓库 `10.243.166.153:443`；节点 → VIP 6443；global → VIP 6443、11780；DNS 53；主机和 global → NTP `10.243.132.38` UDP 123。
 - **主机**：UEFI 启动、有 SMBIOS；在 BIOS/BMC 里把时间设准（误差 ≤ 10 秒）；清掉系统盘上的旧系统。
 - **登录**：在执行命令的机器上用平台管理员登录。
 
@@ -241,6 +241,39 @@ ac -n cpaas-system get machineinventorypools.infrastructure.cluster.x-k8s.io \
 ```
 
 节点都是 `Ready`、架构 `arm64`（场景 B 只有 3 个节点），`BaremetalMachine` 都是 `Running`，池都是 `READY=True`。
+
+**时间同步**：所有节点和 global 都要跟 NTP `10.243.132.38` 同步，节点之间时间差太大可能让 token、证书校验失败（`Unauthorized`），升级时 Helm 任务也会因此失败。在执行机上检查：
+
+```bash
+for h in <node-ip-1> <node-ip-2> <node-ip-3>; do
+  echo "== $h"; ssh boot@$h "date -u +%FT%T; chronyc tracking | grep -E 'Reference ID|System time'"
+done
+```
+
+每台的 `Reference ID` 都是 `0AF38426 (10.243.132.38)`、`System time` 在毫秒级，就是同步好的。
+
+没有同步的节点（例如安装时写了 `ntpServers: []`），**一台一台**手动配；控制平面每次只做一台，做完确认节点 `Ready`（`ac config use-cluster arm-workloadcluster && ac get nodes`）再做下一台：
+
+```bash
+ssh boot@<node-ip>
+sudo mkdir -p /etc/chrony.d
+echo 'server 10.243.132.38 iburst' | sudo tee /etc/chrony.d/ntp-servers.conf
+sudo systemctl restart chronyd
+sleep 15
+chronyc -n sources                 # 10.243.132.38 那一行是 ^* 或 ^+、Reach 不是 0；^? 且 Reach 0 表示 UDP 123 不通
+sudo chronyc makestep              # 立即把时间跳到准确值
+chronyc tracking | grep -E 'Reference ID|System time'
+sudo hwclock --systohc --utc       # 写进硬件时钟，主机重装后开机时间才准
+```
+
+global 不是 Alauda OS，配置写进 `/etc/chrony.conf`，其余命令相同：
+
+```bash
+grep -q '^server 10.243.132.38' /etc/chrony.conf || echo 'server 10.243.132.38 iburst' | sudo tee -a /etc/chrony.conf
+sudo systemctl restart chronyd
+```
+
+手动加的配置不在集群的 `KubeadmControlPlane` 里，主机重装（比如升级）后可能丢失，升级后按这一步再查一次。
 
 装好之后：加 Worker 或扩缩容见 `../workers/README.md`；升级见 `../upgrade/README.md`。
 

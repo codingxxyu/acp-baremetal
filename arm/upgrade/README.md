@@ -113,13 +113,15 @@ ac -n cpaas-system get machinedeployment -l cluster.x-k8s.io/cluster-name=arm-wo
 ac -n cpaas-system patch machinedeployment <md-name> --type merge --patch-file 05-worker-rollout.yaml
 ```
 
-### 6. 检查主机 /persist 空间
+### 6. 检查主机 /persist 空间和时间同步
 
 在每台节点上执行，`/persist` 可用空间要大于 22 GiB：
 
 ```bash
 ssh boot@<node-ip> df -h /persist
 ```
+
+所有节点和 global 都要跟 NTP `10.243.132.38` 同步，检查和手动配置按 `../install/README.md` 第 10 步的「时间同步」。节点时间不一致可能让 token、证书校验失败（`Unauthorized`），升级中带 Helm 任务的模块（如 `acp-business`）会因此卡住。没有同步的节点手动配好、`hwclock` 写进硬件时钟后再继续。
 
 ### 7. 预检
 
@@ -173,13 +175,14 @@ ac -n cpaas-system get baremetalmachines.infrastructure.cluster.x-k8s.io -l clus
 ac config use-cluster arm-workloadcluster
 ac version
 ac get nodes -L kubernetes.io/arch
+for h in <node-ip-1> <node-ip-2> <node-ip-3>; do ssh boot@$h "chronyc tracking | grep 'Reference ID'"; done
 ac get pods --all-namespaces \
   | awk '{if ($4 != "Running" && $4 != "Completed")print}' \
   | awk -F'[/ ]+' '{if ($3 != $4)print}'
 ac config use-cluster global
 ```
 
-模块都是 `Running` 且 `CURRENT` 等于 `TARGET`；`CoreAddonsHandedOff` 为 `True`；`BaremetalMachine` 都是 `Running`；节点都是 `Ready`；最后一条命令只输出表头。
+模块都是 `Running` 且 `CURRENT` 等于 `TARGET`；`CoreAddonsHandedOff` 为 `True`；`BaremetalMachine` 都是 `Running`；节点都是 `Ready`；每台的 `Reference ID` 都是 `10.243.132.38`（不是的话主机重装后丢了 NTP 配置，按第 6 步再配）；最后一条命令只输出表头。
 
 ### 11. 升级 Agnostic 扩展
 

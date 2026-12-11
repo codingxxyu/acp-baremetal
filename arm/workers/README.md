@@ -39,7 +39,7 @@ workers/
 | | `machineInventories[].hostname` | 节点名，可改 | — |
 | `04-worker-group.yaml` | `<KUBERNETES_VERSION>` | 控制平面当前的 K8s 版本 | 第 2 步 |
 | | `<SSH_AUTHORIZED_KEY>` | 节点 SSH 公钥 | 第 2 步 |
-| | `<NTP_SERVERS_CONF>` | NTP 配置文件内容 | 第 2 步；KCP 里没有这个文件就删掉这一项和 `preKubeadmCommands` |
+| | `<NTP_SERVERS_CONF>` | NTP 配置文件内容 | 第 2 步；KCP 里没有这个文件就填 `server 10.243.132.38 iburst` |
 | | `<REPLICAS>` | Worker 数，不超过池里主机数 | — |
 | 两个文件（只有场景 D） | 组名 `worker` | 新组名，如 `worker-gpu`：所有 `arm-workloadcluster-worker` 换成 `arm-workloadcluster-worker-gpu`（池名、三个对象名、`pool.name` 标签） | — |
 
@@ -81,7 +81,7 @@ ac -n cpaas-system get kubeadmcontrolplane arm-workloadcluster-control-plane -o 
 
 - 第 1 条：`<KUBERNETES_VERSION>`。
 - 第 2 条：`boot` 用户的公钥，填 `<SSH_AUTHORIZED_KEY>`。
-- 第 3、4 条：有 `/etc/chrony.d/ntp-servers.conf` 就把它的 `content` 填进 `<NTP_SERVERS_CONF>`；同时对一下 `kubeletconfiguration0+strategic.json` 的内容，有差别以 KCP 为准。
+- 第 3、4 条：有 `/etc/chrony.d/ntp-servers.conf` 就把它的 `content` 填进 `<NTP_SERVERS_CONF>`；没有（安装时写了 `ntpServers: []`）就填 `server 10.243.132.38 iburst`，让新 Worker 也跟现场 NTP 同步。同时对一下 `kubeletconfiguration0+strategic.json` 的内容，有差别以 KCP 为准。
 
 场景 D 也可以从已有 Worker 组读：
 
